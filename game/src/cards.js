@@ -1,6 +1,5 @@
-// Card definitions for Emberfall Duels. Four elements, told apart by
-// colour and shape as well as name: Ember (triangle), Tide (drop),
-// Thorn (leaf diamond) and Star (four-point spark).
+// Card definitions for Emberfall Duels v2. Four elements, told apart by
+// colour, shape and painted SVG art: Ember, Tide, Thorn and Star.
 
 export const ELEMENTS = {
   ember: { label: 'Ember', glyph: '▲', className: 'el-ember' },
@@ -9,91 +8,54 @@ export const ELEMENTS = {
   star: { label: 'Star', glyph: '✦', className: 'el-star' },
 };
 
-// kind: damage | guard | draw | heal | burn | weaken | energy | surge
+// kind: damage | multi | guard | draw | heal | burn | poison | weaken |
+//       frost | energy | surge | guardDraw | power | inferno | phoenix
 export const CARDS = {
-  sparkSlash: {
-    id: 'sparkSlash', name: 'Spark Slash', element: 'ember', cost: 1,
-    value: 6, kind: 'damage', rarity: 'Common',
-    text: 'Deal 6 damage.',
-    flavor: 'First light, last warning.',
-  },
-  cinderArc: {
-    id: 'cinderArc', name: 'Cinder Arc', element: 'ember', cost: 2,
-    value: 10, kind: 'damage', rarity: 'Rare',
-    text: 'Deal 10 damage.',
-    flavor: 'It lands where the ash already fell.',
-  },
-  kindle: {
-    id: 'kindle', name: 'Kindle', element: 'ember', cost: 1,
-    value: 3, kind: 'burn', rarity: 'Common',
-    text: 'Apply 3 Burn. Burn ticks at the start of the Warden turn.',
-    flavor: 'Small fire, patient fire.',
-  },
-  tideGuard: {
-    id: 'tideGuard', name: 'Tide Guard', element: 'tide', cost: 1,
-    value: 7, kind: 'guard', rarity: 'Common',
-    text: 'Gain 7 Shield.',
-    flavor: 'The river says: not yet.',
-  },
-  deepCurrent: {
-    id: 'deepCurrent', name: 'Deep Current', element: 'tide', cost: 1,
-    value: 2, kind: 'draw', rarity: 'Common',
-    text: 'Draw 2 cards.',
-    flavor: 'What the water carries, it returns.',
-  },
-  stillWater: {
-    id: 'stillWater', name: 'Still Water', element: 'tide', cost: 2,
-    value: 6, kind: 'heal', rarity: 'Rare',
-    text: 'Heal 6 HP and gain 4 Shield.',
-    flavor: 'Breathe. The duel can wait one breath.',
-  },
-  thornLash: {
-    id: 'thornLash', name: 'Thorn Lash', element: 'thorn', cost: 1,
-    value: 5, kind: 'weaken', rarity: 'Common',
-    text: 'Deal 5 damage. The Warden next attack deals 3 less.',
-    flavor: 'Every hedge keeps a secret.',
-  },
-  briarWall: {
-    id: 'briarWall', name: 'Briar Wall', element: 'thorn', cost: 2,
-    value: 12, kind: 'guard', rarity: 'Rare',
-    text: 'Gain 12 Shield.',
-    flavor: 'Grow the door shut.',
-  },
-  starfall: {
-    id: 'starfall', name: 'Starfall', element: 'star', cost: 3,
-    value: 16, kind: 'damage', rarity: 'Epic',
-    text: 'Deal 16 damage.',
-    flavor: 'The sky keeps one bright argument.',
-  },
-  secondWind: {
-    id: 'secondWind', name: 'Second Wind', element: 'star', cost: 0,
-    value: 1, kind: 'energy', rarity: 'Rare',
-    text: 'Gain 1 Energy and draw 1 card.',
-    flavor: 'Again — but brighter.',
-  },
-  emberSurge: {
-    id: 'emberSurge', name: 'Ember Surge', element: 'ember', cost: 2,
-    value: 8, kind: 'surge', rarity: 'Epic',
-    text: 'Deal 8 damage. If your last card was Ember, deal 6 more.',
-    flavor: 'Fire remembers fire.',
-  },
-  moonlitStep: {
-    id: 'moonlitStep', name: 'Moonlit Step', element: 'star', cost: 1,
-    value: 4, kind: 'guardDraw', rarity: 'Common',
-    text: 'Gain 4 Shield. Draw 1 card.',
-    flavor: 'Be elsewhere, gracefully.',
-  },
+  sparkSlash: { id:'sparkSlash', name:'Spark Slash', element:'ember', cost:1, value:6, kind:'damage', rarity:'Common', art:'slash',
+    text:'Deal 6 damage.', flavor:'First light, last warning.' },
+  cinderArc: { id:'cinderArc', name:'Cinder Arc', element:'ember', cost:2, value:11, kind:'damage', rarity:'Rare', art:'arc',
+    text:'Deal 11 damage.', flavor:'It lands where the ash already fell.' },
+  kindle: { id:'kindle', name:'Kindle', element:'ember', cost:1, value:3, kind:'burn', rarity:'Common', art:'flame',
+    text:'Apply 3 Burn. Burn ticks each Warden turn.', flavor:'Small fire, patient fire.' },
+  emberSurge: { id:'emberSurge', name:'Ember Surge', element:'ember', cost:2, value:8, kind:'surge', rarity:'Epic', art:'volcano',
+    text:'Deal 8 damage. If your last card was Ember, deal 7 more.', flavor:'Fire remembers fire.' },
+  inferno: { id:'inferno', name:'Inferno Bloom', element:'ember', cost:3, value:9, kind:'inferno', rarity:'Epic', art:'inferno',
+    text:'Deal 9 damage and apply 4 Burn.', flavor:'The garden burns beautifully.' },
+  tideGuard: { id:'tideGuard', name:'Tide Guard', element:'tide', cost:1, value:8, kind:'guard', rarity:'Common', art:'wave',
+    text:'Gain 8 Shield.', flavor:'The river says: not yet.' },
+  deepCurrent: { id:'deepCurrent', name:'Deep Current', element:'tide', cost:1, value:2, kind:'draw', rarity:'Common', art:'current',
+    text:'Draw 2 cards.', flavor:'What the water carries, it returns.' },
+  stillWater: { id:'stillWater', name:'Still Water', element:'tide', cost:2, value:7, kind:'heal', rarity:'Rare', art:'moonwater',
+    text:'Heal 7 HP and gain 5 Shield.', flavor:'Breathe. The duel can wait one breath.' },
+  frostbite: { id:'frostbite', name:'Frostbite', element:'tide', cost:1, value:4, kind:'frost', rarity:'Rare', art:'frost',
+    text:'Deal 4 damage. Warden next attack deals 5 less.', flavor:'Cold hands, colder welcome.' },
+  thornLash: { id:'thornLash', name:'Thorn Lash', element:'thorn', cost:1, value:5, kind:'weaken', rarity:'Common', art:'whip',
+    text:'Deal 5 damage. Warden next attack deals 3 less.', flavor:'Every hedge keeps a secret.' },
+  briarWall: { id:'briarWall', name:'Briar Wall', element:'thorn', cost:2, value:13, kind:'guard', rarity:'Rare', art:'briar',
+    text:'Gain 13 Shield.', flavor:'Grow the door shut.' },
+  venomBloom: { id:'venomBloom', name:'Venom Bloom', element:'thorn', cost:1, value:3, kind:'poison', rarity:'Rare', art:'venom',
+    text:'Apply 3 Poison. Poison never fades.', flavor:'Sweet petals, bitter root.' },
+  starfall: { id:'starfall', name:'Starfall', element:'star', cost:3, value:17, kind:'damage', rarity:'Epic', art:'meteor',
+    text:'Deal 17 damage.', flavor:'The sky keeps one bright argument.' },
+  cometBarrage: { id:'cometBarrage', name:'Comet Barrage', element:'star', cost:2, value:4, kind:'multi', rarity:'Rare', art:'comet',
+    text:'Deal 4 damage 3 times.', flavor:'One comet is a wish. Three is a verdict.' },
+  secondWind: { id:'secondWind', name:'Second Wind', element:'star', cost:0, value:1, kind:'energy', rarity:'Rare', art:'wind',
+    text:'Gain 1 Energy and draw 1 card.', flavor:'Again — but brighter.' },
+  moonlitStep: { id:'moonlitStep', name:'Moonlit Step', element:'star', cost:1, value:5, kind:'guardDraw', rarity:'Common', art:'moonstep',
+    text:'Gain 5 Shield. Draw 1 card.', flavor:'Be elsewhere, gracefully.' },
+  emberHeart: { id:'emberHeart', name:'Ember Heart', element:'ember', cost:1, value:2, kind:'power', rarity:'Epic', art:'heart',
+    text:'Gain 2 Strength. Your damage cards deal +2.', flavor:'It beats louder every turn.' },
+  phoenixGrace: { id:'phoenixGrace', name:'Phoenix Grace', element:'star', cost:2, value:5, kind:'phoenix', rarity:'Epic', art:'phoenix',
+    text:'Heal 5 HP, gain 1 Energy, draw 1 card.', flavor:'Ashes are just a beginning.' },
 };
 
-// The 18-card duelling deck the player shuffles each run.
+// The 24-card duelling deck the player shuffles each run.
 export const DECK_RECIPE = [
-  'sparkSlash', 'sparkSlash', 'sparkSlash',
-  'cinderArc', 'kindle', 'kindle',
-  'tideGuard', 'tideGuard', 'deepCurrent', 'deepCurrent', 'stillWater',
-  'thornLash', 'thornLash', 'briarWall',
-  'starfall', 'secondWind', 'emberSurge', 'moonlitStep',
+  'sparkSlash','sparkSlash','sparkSlash','cinderArc','kindle','kindle',
+  'emberSurge','inferno','emberHeart',
+  'tideGuard','tideGuard','deepCurrent','deepCurrent','stillWater','frostbite',
+  'thornLash','thornLash','briarWall','venomBloom',
+  'starfall','cometBarrage','secondWind','moonlitStep','phoenixGrace',
 ];
 
-export function cardById(id) {
-  return CARDS[id];
-}
+export function cardById(id) { return CARDS[id]; }

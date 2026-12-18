@@ -94,28 +94,30 @@ function shotScene(name) {
     state.screen = 'battle';
     // A rich mid-duel table: some damage done, shields and burn up,
     // a combo live, and a readable five-card hand.
-    state.turn = 3;
-    state.player.hp = 23; state.player.shield = 7;
-    state.enemy.hp = 38; state.enemy.shield = 4; state.enemy.burn = 2;
-    state.energy = 3; state.maxEnergy = 3;
-    state.hand = ['cinderArc', 'tideGuard', 'kindle', 'thornLash', 'starfall'];
-    state.deck = state.deck.slice(0, 9);
-    state.discard = ['sparkSlash', 'deepCurrent', 'moonlitStep'];
-    state.lastPlayed = 'sparkSlash';
+    state.turn = 4;
+    state.player.hp = 24; state.player.shield = 8; state.player.strength = 2;
+    state.enemy.hp = 44; state.enemy.shield = 6; state.enemy.burn = 3; state.enemy.poison = 3;
+    state.enraged = true;
+    state.energy = 4; state.maxEnergy = 4;
+    state.hand = ['inferno', 'frostbite', 'venomBloom', 'cometBarrage', 'starfall'];
+    state.deck = state.deck.slice(0, 11);
+    state.discard = ['sparkSlash', 'kindle', 'emberHeart', 'moonlitStep'];
+    state.lastPlayed = 'emberSurge';
     state.lastElement = 'ember';
-    state.combo = 1;
-    state.played = 6; state.damageDealt = 18;
-    state.intent = { kind: 'attack', value: 13, label: 'Heavy Lash 13' };
-    state.message = 'Spark Slash hits for 6. Element combo live — chain another Ember card!';
+    state.combo = 2; state.maxCombo = 2;
+    state.played = 9; state.damageDealt = 41;
+    state.intent = { kind: 'attack', value: 19, label: 'Heavy Lash 19' };
+    state.fx = [{ side:'enemy', text:'-17', kind:'hit' }];
+    state.message = 'Ember Surge hits for 17. Combo ×3 live — chain another Ember card for +6!';
   } else if (name === 'win') {
     state.screen = 'win';
-    state.turn = 6; state.played = 14; state.damageDealt = 41;
-    state.player.hp = 17; state.enemy.hp = 0;
-    state.message = 'Starfall lands for 16. The Thorn Warden bows. The ember is yours.';
+    state.turn = 7; state.played = 18; state.damageDealt = 88; state.maxCombo = 3;
+    state.player.hp = 14; state.enemy.hp = 0;
+    state.message = 'Starfall lands for 23 with combo and Strength. The Thorn Warden bows. The ember is yours.';
   } else if (name === 'loss') {
     state.screen = 'loss';
-    state.turn = 8; state.played = 17; state.damageDealt = 29;
-    state.player.hp = 0; state.enemy.hp = 9;
+    state.turn = 9; state.played = 21; state.damageDealt = 71; state.maxCombo = 2;
+    state.player.hp = 0; state.enemy.hp = 12;
     state.message = 'The briar closes over the table. The Warden keeps the ember — this time.';
   }
   paint();

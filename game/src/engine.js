@@ -1,6 +1,6 @@
-// Pure duel engine for Emberfall Duels: state, turns, enemy intent and
-// card resolution. No DOM here, so the same rules can be play-tested
-// headlessly and rendered by render.js.
+// Pure duel engine for Emberfall Duels v2: state, turns, enemy intent,
+// status effects (Burn / Poison / Weaken / Strength), element combos
+// that scale, and a two-phase Thorn Warden. No DOM here.
 
 import { CARDS, DECK_RECIPE } from './cards.js';
 
@@ -21,50 +21,40 @@ export function shuffle(list, rng) {
   return out;
 }
 
-// Enemy intent cycle: readable, counterable, and it escalates by round.
-export function intentForTurn(turn) {
+// Enemy intent cycle: readable, counterable, escalates by round and
+// again when the Warden drops below half health (phase two).
+export function intentForTurn(turn, enraged = false) {
   const cycle = [
-    { kind: 'attack', value: 9, label: 'Thorn Strike 9' },
-    { kind: 'guard', value: 10, label: 'Briar Guard +10 Shield' },
-    { kind: 'attack', value: 13, label: 'Heavy Lash 13' },
-    { kind: 'hex', value: 7, label: 'Ember Hex 7 + Burn' },
-    { kind: 'attack', value: 11, label: 'Thorn Strike 11' },
-    { kind: 'charge', value: 18, label: 'Charging: Starfall Thorn 18 next' },
-    { kind: 'attack', value: 18, label: 'Starfall Thorn 18' },
+    { kind:'attack', value:12, label:'Thorn Strike 12' },
+    { kind:'guard',  value:14, label:'Briar Guard +14 Shield' },
+    { kind:'attack', value:17, label:'Heavy Lash 17' },
+    { kind:'hex',    value:10, label:'Ember Hex 10 + Burn' },
+    { kind:'attack', value:15, label:'Thorn Strike 15' },
+    { kind:'charge', value:24, label:'Charging: Starfall Thorn 24 next' },
+    { kind:'attack', value:24, label:'Starfall Thorn 24' },
+    { kind:'drain',  value:11, label:'Sap Drain 11 — Warden heals' },
   ];
   const base = cycle[(turn - 1) % cycle.length];
-  const escalation = Math.floor((turn - 1) / cycle.length) * 2;
-  if (base.kind === 'attack' || base.kind === 'hex') {
-    return { ...base, value: base.value + escalation, label: base.label.replace(/\d+/, String(base.value + escalation)) };
+  const escalation = Math.floor((turn - 1) / cycle.length) * 2 + (enraged ? 2 : 0);
+  if (['attack','hex','drain'].includes(base.kind)) {
+    const value = base.value + escalation;
+    return { ...base, value, label: base.label.replace(/\d+/, String(value)) };
   }
   return { ...base };
 }
 
 export function newGame(seed = Date.now() % 2147483647) {
   const rng = makeRng(seed);
-  const deck = shuffle(DECK_RECIPE, rng);
   const state = {
-    screen: 'title', // title | battle | win | loss
-    seed,
-    rng,
-    turn: 1,
-    energy: 3,
-    maxEnergy: 3,
-    player: { name: 'You, the Ember Duelist', hp: 30, maxHp: 30, shield: 0, burn: 0 },
-    enemy: { name: 'The Thorn Warden', hp: 64, maxHp: 64, shield: 0, burn: 0, handSize: 5 },
-    deck,
-    hand: [],
-    discard: [],
-    intent: intentForTurn(1),
-    weakened: 0,
-    lastElement: null,
-    combo: 0,
-    played: 0,
-    damageDealt: 0,
-    message: 'The Warden is watching. Play a card, or end your turn.',
-    log: [],
-    busy: false,
-    lastPlayed: null,
+    screen:'title', seed, rng,
+    turn:1, energy:3, maxEnergy:3,
+    player:{ name:'You, the Ember Duelist', hp:32, maxHp:32, shield:0, burn:0, strength:0 },
+    enemy:{ name:'The Thorn Warden', hp:96, maxHp:96, shield:0, burn:0, poison:0, handSize:5 },
+    deck: shuffle(DECK_RECIPE, rng), hand:[], discard:[],
+    intent: intentForTurn(1), weakened:0,
+    lastElement:null, combo:0, played:0, damageDealt:0, maxCombo:0,
+    message:'The Warden is watching. Play a card, or end your turn.',
+    log:[], busy:false, lastPlayed:null, fx:[], enraged:false,
   };
   drawCards(state, 5);
   return state;
@@ -83,11 +73,14 @@ export function drawCards(state, count) {
   }
 }
 
-function dealDamage(target, amount) {
+function dealDamage(state, target, amount, fxKind = 'hit') {
   const blocked = Math.min(target.shield, amount);
   target.shield -= blocked;
   const through = amount - blocked;
   target.hp = Math.max(0, target.hp - through);
+  if (through > 0 || blocked > 0) {
+    state.fx.push({ side: target === state.enemy ? 'enemy' : 'player', text: through > 0 ? `-${through}` : 'Blocked', kind: fxKind });
+  }
   return { blocked, through };
 }
 
@@ -102,10 +95,13 @@ function checkEnd(state) {
     state.message = 'The briar closes over the table. The Warden keeps the ember — this time.';
     return true;
   }
+  if (!state.enraged && state.enemy.hp <= state.enemy.maxHp / 2) {
+    state.enraged = true;
+    state.log.push('The Warden enrages — thorns blacken, strikes hit harder!');
+  }
   return false;
 }
 
-// Play hand[index]. Returns a short event string, or null if illegal.
 export function playCard(state, index) {
   if (state.screen !== 'battle' || state.busy) return null;
   const id = state.hand[index];
@@ -120,27 +116,46 @@ export function playCard(state, index) {
   state.discard.push(id);
   state.played += 1;
   state.lastPlayed = id;
+  state.fx = [];
 
   const sameElement = state.lastElement === card.element;
   state.combo = sameElement ? state.combo + 1 : 0;
-  const comboBonus = state.combo >= 1 && (card.kind === 'damage' || card.kind === 'surge') ? 2 : 0;
+  state.maxCombo = Math.max(state.maxCombo, state.combo);
+  const damaging = ['damage','surge','weaken','frost','multi','inferno'].includes(card.kind);
+  const comboBonus = state.combo >= 1 && damaging ? state.combo * 2 : 0;
+  const str = damaging ? state.player.strength : 0;
 
   let event = '';
-  if (card.kind === 'damage' || card.kind === 'surge' || card.kind === 'weaken') {
-    let amount = card.value + comboBonus;
-    if (card.kind === 'surge' && state.lastElement === 'ember') amount += 6;
-    const hit = dealDamage(state.enemy, amount);
+  const hitOnce = (amount) => dealDamage(state, state.enemy, amount + comboBonus + str);
+  if (card.kind === 'damage' || card.kind === 'surge') {
+    let amount = card.value;
+    if (card.kind === 'surge' && state.lastElement === 'ember') amount += 7;
+    const hit = hitOnce(amount);
     state.damageDealt += hit.through;
     event = `${card.name} hits for ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`;
-    if (card.kind === 'weaken') {
-      state.weakened += 3;
-      event += ' Warden weakened by 3.';
-    }
+  } else if (card.kind === 'multi') {
+    let total = 0;
+    for (let i = 0; i < 3; i++) { const h = dealDamage(state, state.enemy, card.value + str + (i === 0 ? comboBonus : 0)); total += h.through; }
+    state.damageDealt += total;
+    event = `${card.name}: three comets land for ${total} total.`;
+  } else if (card.kind === 'inferno') {
+    const hit = hitOnce(card.value);
+    state.damageDealt += hit.through;
+    state.enemy.burn += 4;
+    event = `${card.name} hits for ${hit.through} and applies 4 Burn.`;
+  } else if (card.kind === 'weaken' || card.kind === 'frost') {
+    const hit = hitOnce(card.value);
+    state.damageDealt += hit.through;
+    const weak = card.kind === 'frost' ? 5 : 3;
+    state.weakened += weak;
+    event = `${card.name} hits for ${hit.through}. Warden weakened by ${weak}.`;
   } else if (card.kind === 'guard') {
     state.player.shield += card.value;
+    state.fx.push({ side:'player', text:`+${card.value} Shield`, kind:'shield' });
     event = `${card.name}: +${card.value} Shield.`;
   } else if (card.kind === 'guardDraw') {
     state.player.shield += card.value;
+    state.fx.push({ side:'player', text:`+${card.value} Shield`, kind:'shield' });
     drawCards(state, 1);
     event = `${card.name}: +${card.value} Shield, draw 1.`;
   } else if (card.kind === 'draw') {
@@ -149,15 +164,32 @@ export function playCard(state, index) {
   } else if (card.kind === 'heal') {
     const healed = Math.min(card.value, state.player.maxHp - state.player.hp);
     state.player.hp += healed;
-    state.player.shield += 4;
-    event = `${card.name}: heal ${healed}, +4 Shield.`;
+    state.player.shield += 5;
+    state.fx.push({ side:'player', text:`+${healed} HP`, kind:'heal' });
+    event = `${card.name}: heal ${healed}, +5 Shield.`;
   } else if (card.kind === 'burn') {
     state.enemy.burn += card.value;
+    state.fx.push({ side:'enemy', text:`Burn ${state.enemy.burn}`, kind:'burn' });
     event = `${card.name}: Warden gains ${card.value} Burn.`;
+  } else if (card.kind === 'poison') {
+    state.enemy.poison += card.value;
+    state.fx.push({ side:'enemy', text:`Poison ${state.enemy.poison}`, kind:'poison' });
+    event = `${card.name}: Warden gains ${card.value} Poison — it never fades.`;
   } else if (card.kind === 'energy') {
     state.energy += 1;
     drawCards(state, 1);
     event = `${card.name}: +1 Energy, draw 1.`;
+  } else if (card.kind === 'power') {
+    state.player.strength += card.value;
+    state.fx.push({ side:'player', text:`Strength ${state.player.strength}`, kind:'power' });
+    event = `${card.name}: +${card.value} Strength. Every damage card hits harder.`;
+  } else if (card.kind === 'phoenix') {
+    const healed = Math.min(card.value, state.player.maxHp - state.player.hp);
+    state.player.hp += healed;
+    state.energy += 1;
+    drawCards(state, 1);
+    state.fx.push({ side:'player', text:`+${healed} HP`, kind:'heal' });
+    event = `${card.name}: heal ${healed}, +1 Energy, draw 1.`;
   }
   if (comboBonus) event += ` Element combo +${comboBonus}!`;
   state.lastElement = card.element;
@@ -167,34 +199,39 @@ export function playCard(state, index) {
   return event;
 }
 
-// End the player turn: burn ticks, the Warden acts on its intent,
-// then a fresh hand and energy arrive.
 export function endTurn(state) {
   if (state.screen !== 'battle' || state.busy) return null;
   const events = [];
+  state.fx = [];
 
   if (state.enemy.burn > 0) {
-    const tick = state.enemy.burn;
-    const hit = dealDamage(state.enemy, tick);
+    const hit = dealDamage(state, state.enemy, state.enemy.burn, 'burn');
     state.enemy.burn = Math.max(0, state.enemy.burn - 1);
     events.push(`Burn ticks for ${hit.through} on the Warden.`);
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
   }
+  if (state.enemy.poison > 0) {
+    const hit = dealDamage(state, state.enemy, state.enemy.poison, 'poison');
+    events.push(`Poison ticks for ${hit.through} on the Warden.`);
+    if (checkEnd(state)) { state.message = events.join(' '); return events; }
+  }
   if (state.player.burn > 0) {
-    const hit = dealDamage(state.player, state.player.burn);
+    const hit = dealDamage(state, state.player, state.player.burn, 'burn');
     state.player.burn = Math.max(0, state.player.burn - 1);
     events.push(`Your Burn ticks for ${hit.through}.`);
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
   }
 
   const intent = state.intent;
-  if (intent.kind === 'attack' || intent.kind === 'hex') {
+  if (intent.kind === 'attack' || intent.kind === 'hex' || intent.kind === 'drain') {
     const amount = Math.max(0, intent.value - state.weakened);
-    const hit = dealDamage(state.player, amount);
+    const hit = dealDamage(state, state.player, amount);
     events.push(`Warden: ${intent.label} — you take ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`);
-    if (intent.kind === 'hex') {
-      state.player.burn += 2;
-      events.push('You gain 2 Burn.');
+    if (intent.kind === 'hex') { state.player.burn += 2; events.push('You gain 2 Burn.'); }
+    if (intent.kind === 'drain' && hit.through > 0) {
+      const healed = Math.min(hit.through, state.enemy.maxHp - state.enemy.hp);
+      state.enemy.hp += healed;
+      if (healed) events.push(`The Warden saps ${healed} HP back.`);
     }
   } else if (intent.kind === 'guard') {
     state.enemy.shield += intent.value;
@@ -212,7 +249,7 @@ export function endTurn(state) {
   state.energy = state.maxEnergy;
   state.player.shield = Math.floor(state.player.shield / 2);
   state.enemy.handSize = 4 + (state.turn % 3);
-  state.intent = intentForTurn(state.turn);
+  state.intent = intentForTurn(state.turn, state.enraged);
   state.lastElement = null;
   state.combo = 0;
   drawCards(state, 5);
@@ -222,7 +259,7 @@ export function endTurn(state) {
 }
 
 export function score(state) {
-  const base = state.damageDealt * 10 + state.played * 5;
+  const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40;
   const winBonus = state.screen === 'win' ? 500 + state.player.hp * 15 : 0;
   const speedBonus = state.screen === 'win' ? Math.max(0, (12 - state.turn) * 25) : 0;
   return base + winBonus + speedBonus;
