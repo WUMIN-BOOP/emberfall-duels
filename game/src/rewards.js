@@ -1,5 +1,5 @@
 // Rewards, rest shrines, the peddler's shop and whispering-door
-// events for Emberfall Duels v5. Winning a duel pays gold and offers
+// events for Emberfall Duels v6. Winning a duel pays gold and offers
 // a 1-of-3 card draft (skippable); vaults and elites offer relics;
 // shrines mend, hone, study or forge-upgrade a card; the peddler
 // sells cards, a relic, mending and card removal; events trade a
@@ -29,6 +29,7 @@ export const REST_CHOICES = [
   { id:'hone', icon:'✦', name:'Hone', text:'Gain +1 Strength for the rest of the climb.' },
   { id:'study', icon:'◎', name:'Study', text:'Draft 1 of 3 cards into your deck.' },
   { id:'forge', icon:'♜', name:'Forge', text:'Permanently upgrade one card (+3, or +1 for multi/draw).' },
+  { id:'fuse', icon:'✧', name:'Fuse', text:'Fuse two recipe cards into one legendary fusion card.' },
 ];
 
 // Whispering-door events: two choices each, real price, real prize.

@@ -1,4 +1,4 @@
-// Rendering for Emberfall Duels v5: painted title with difficulty
+// Rendering for Emberfall Duels v6: painted title with difficulty
 // select and feature badges, tower map, relic bar, shrines, vaults,
 // peddler, whispering-door events, forge / card-removal pickers,
 // deck / help / achievements overlays, battle table and end screens.
@@ -11,6 +11,10 @@ import { BOONS } from './boons.js';
 import { codexProgress, codexSummary, CODEX_TOTALS } from './codex.js';
 import { FOES } from './engine.js';
 import { REST_CHOICES } from './rewards.js';
+import { BRIAR_RANKS, rankLabel } from './ascension.js';
+import { dailyLabel, dailyModifier } from './daily.js';
+import { weaknessFor, WEAKNESS_BONUS } from './weakness.js';
+import { FUSIONS } from './fusion.js';
 import { cardArt, wardenArt, duelistArt, arenaArt } from './art.js';
 
 function esc(text) {
@@ -130,7 +134,11 @@ export function renderOverlay(state) {
   } else if (state.overlay === 'codex') {
     const prog = codexProgress(state);
     const cardNames = prog.cards.map(id => CARDS[id].name).sort().join(' · ');
-    const wardenNames = prog.wardens.map(id => FOES[id] ? FOES[id].name : id).join(' · ');
+    const wardenNames = prog.wardens.map(id => {
+      if (!FOES[id]) return id;
+      const w = weaknessFor(id);
+      return w ? `${FOES[id].name} (weak ${ELEMENTS[w.element].glyph} ${ELEMENTS[w.element].label})` : FOES[id].name;
+    }).join(' · ');
     body = `<h2>Codex — the tower collection</h2>
       <p class="overlay-sub">${esc(codexSummary(state))}</p>
       <div class="ach-grid">
@@ -147,6 +155,9 @@ export function renderOverlay(state) {
         <div><strong>Element combos</strong><span>Play the same element in a row: damage cards gain +2, +4, +6… Prism Fall pays +3 per element type played this turn.</span></div>
         <div><strong>New tricks</strong><span>Echo repeats your last card · Exhaust cards are huge but gone for the duel · Retain keeps your hand · Shield Strike turns Shield into damage · Ash Pact discards to draw.</span></div>
         <div><strong>Build your deck</strong><span>Draft 1 of 3 after duels, then draft a boon 1 of 3. Forge-upgrade at shrines, buy removals from the peddler, gamble at whispering doors.</span></div>
+        <div><strong>Weaknesses</strong><span>Every warden is weak to one element (+${WEAKNESS_BONUS} damage, shown on the table and codex). Draft toward the weakness of the route you pick.</span></div>
+        <div><strong>Fusion</strong><span>At a rest shrine, fuse two recipe cards into one of 6 legendary fusion cards (Wildfire + Eclipse, Seed of Ruin + Supernova…). Ingredients are consumed.</span></div>
+        <div><strong>Ranks &amp; daily seed</strong><span>Briar Ranks I–V toughen foes for a bigger score multiplier. The daily seeded climb gives everyone the same seed and one rotating modifier each day.</span></div>
         <div><strong>Keys</strong><span>1–7 play · E end turn · D deck · C codex · H help · A achievements · M music · R restart · Esc closes panels.</span></div>
       </div>`;
   }
@@ -167,8 +178,10 @@ function mapMini(state) {
 }
 
 export function renderTitle(state) {
-  const showcase = ['supernova', 'prismFall', 'wildfire', 'frozenMirror', 'eclipse'];
+  const showcase = ['worldseed', 'spectrumCrown', 'umbralCrown', 'frozenMirror', 'twinAegis'];
   const difficulty = (state && state.difficulty) || 'standard';
+  const rank = (state && state.rank) || 0;
+  const mod = dailyModifier();
   return `
   <section class="screen title-screen">
     ${arenaArt()}${embers(30)}
@@ -177,11 +190,12 @@ export function renderTitle(state) {
     <p class="kicker">CLIMB THE THORN TOWER · ONE RUN · ONE EMBER</p>
     <h1>Emberfall<br><span>Duels</span></h1>
     <p class="subtitle">A roguelite climb up the moonlit Thorn Tower: choose your route through
-      battles, elites, shrines, vaults, a peddler and whispering doors. Draft, forge and thin
-      your deck, collect 16 relics, draft 12 boons, chain elements — and take the ember from the Thorn Warden.</p>
+      battles, elites, shrines, vaults, a peddler and whispering doors. Draft, forge, fuse and thin
+      your deck, collect 20 relics, draft 16 boons, exploit warden weaknesses — and take the ember from the Thorn Warden.</p>
     <div class="feature-badges" aria-label="Game features">
-      <span>48 CARDS</span><span>8 WARDENS</span><span>16 RELICS</span><span>12 BOONS</span>
-      <span>7 FLOORS</span><span>10 ACHIEVEMENTS</span><span>3 DIFFICULTIES</span>
+      <span>60 CARDS</span><span>10 WARDENS</span><span>20 RELICS</span><span>16 BOONS</span>
+      <span>7 FLOORS · 21 NODES</span><span>14 ACHIEVEMENTS</span><span>6 FUSIONS</span>
+      <span>WEAKNESSES</span><span>BRIAR RANKS I–V</span><span>DAILY SEED</span>
     </div>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
@@ -191,11 +205,21 @@ export function renderTitle(state) {
         data-difficulty="${d.id}" aria-pressed="${d.id === difficulty}">
         <strong>${d.label}</strong><span>${esc(d.blurb)}</span></button>`).join('')}
     </div>
-    <button class="primary big" data-action="start">▶ &nbsp;Begin the climb</button>
+    <div class="rank-row" role="group" aria-label="Choose Briar Rank">
+      <span class="rank-label">Briar Rank</span>
+      ${BRIAR_RANKS.map(r => `<button class="rank ${r.rank === rank ? 'selected' : ''}"
+        data-rank="${r.rank}" aria-pressed="${r.rank === rank}" title="${esc(r.name)} — ${esc(r.blurb)}">
+        ${r.rank === 0 ? 'Off' : r.numeral}</button>`).join('')}
+      <span class="rank-blurb">${esc(rankLabel(rank))} · ${esc(BRIAR_RANKS[rank].blurb)}</span>
+    </div>
+    <div class="start-row">
+      <button class="primary big" data-action="start">▶ &nbsp;Begin the climb</button>
+      <button class="primary big daily-btn" data-action="daily" title="${esc(mod.text)}">☾ &nbsp;${esc(dailyLabel())}</button>
+    </div>
     <div class="howto">
       <div><strong>Choose your route</strong><span>Branching tower map: battle, elite, shrine, vault or shop — risk for reward.</span></div>
-      <div><strong>Draft, forge, thin</strong><span>1-of-3 card drafts, 1-of-3 boon drafts, shrine forge upgrades, peddler card removal, 16 relics.</span></div>
-      <div><strong>Chain elements</strong><span>Same element in a row: combo damage grows +2, +4, +6… Echo, Exhaust, Retain tricks.</span></div>
+      <div><strong>Draft, forge, fuse, thin</strong><span>1-of-3 drafts, boon drafts, shrine forge upgrades, 6 fusion legends, peddler removal, 20 relics.</span></div>
+      <div><strong>Chain &amp; exploit</strong><span>Same element in a row: combo +2, +4, +6… Every warden is weak to one element: +${WEAKNESS_BONUS} damage.</span></div>
       <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages: Thorn Novas shatter your Shield. Read the intent.</span></div>
     </div>
     <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · D deck · C codex · H help · A achievements · M music · R restarts</p>
@@ -216,7 +240,7 @@ export function renderBattle(state) {
       <span class="brand">✦ EMBERFALL DUELS</span>
       <span class="run-pill" aria-label="Tower floor">${state.node ? `Floor ${state.node.floor}/7 · ${esc(state.node.name)}` : 'The Thorn Tower'}</span>
       ${mapMini(state)}
-      <span class="turn-pill diff-${state.difficulty}">${DIFFICULTIES[state.difficulty].label}</span>
+      <span class="turn-pill diff-${state.difficulty}">${DIFFICULTIES[state.difficulty].label}${state.daily ? ' · ☾ Daily' : (state.rank ? ` · Rank ${BRIAR_RANKS[state.rank].numeral}` : '')}</span>
       <span class="turn-pill">Turn ${state.turn}</span>
       <span class="score-pill">Score ${score(state)}</span>
       ${state.combo >= 1 ? `<span class="combo-pill">Combo ×${state.combo + 1} · +${(state.combo + 1) * 2} dmg</span>` : ''}
@@ -232,6 +256,7 @@ export function renderBattle(state) {
           <div class="fighter-name">${esc(state.enemy.name)} <span class="fighter-title">${esc(state.enemy.title)}</span>${state.enraged ? ' <span class="enrage-tag">ENRAGED</span>' : ''}</div>
           <div class="fighter-stats">${hpBar(state.enemy, false)}</div>
           <div class="intent ${intentDanger ? 'danger' : ''}">⚔ Intent: ${esc(state.intent.label)}${state.weakened ? ` (−${state.weakened})` : ''}</div>
+          ${state.enemy.weakness ? `<div class="weakness-pill" title="${esc(weaknessFor(state.enemy.foeId).text)}">☀ Weak to ${ELEMENTS[state.enemy.weakness].glyph} ${ELEMENTS[state.enemy.weakness].label} · +${WEAKNESS_BONUS} dmg</div>` : ''}
         </div>
         <div class="enemy-hand" aria-label="Warden hand, ${state.enemy.handSize} cards face down">
           ${Array.from({ length: state.enemy.handSize }, (_, i) => cardBack(i, state.enemy.handSize)).join('')}
@@ -289,6 +314,8 @@ export function renderEnd(state) {
       <div><strong>${state.player.hp} ♥</strong><span>HP left · ${DIFFICULTIES[state.difficulty].label}</span></div>
       <div><strong>${(state.boons || []).length} boons</strong><span>Boons drafted</span></div>
       <div><strong>${state.runDeck.length} cards</strong><span>Deck · ${state.achievements.length}/${ACHIEVEMENTS.length} achievements</span></div>
+      <div><strong>${state.fusions || 0} fusions</strong><span>Fusion legends forged</span></div>
+      <div><strong>${state.weaknessHits || 0} weak hits</strong><span>${state.daily ? esc(state.dailyLabel) : esc(rankLabel(state.rank || 0))}</span></div>
     </div>
     ${achievementChips(state)}
     ${relicBar(state)}
@@ -325,7 +352,7 @@ export function renderBoon(state) {
     <p class="kicker">MOONLIGHT BOON · DRAFT 1 OF ${state.boonChoices.length}</p>
     <h1 class="reward-title">Choose your boon</h1>
     <p class="subtitle">${esc(state.message)} Boons are permanent for the climb —
-      you hold ${(state.boons || []).length} of 12.</p>
+      you hold ${(state.boons || []).length} of 16.</p>
     ${relicBar(state)}
     <div class="choice-row" role="group" aria-label="Draft one boon">
       ${state.boonChoices.map((id, i) => { const b = BOONS[id]; return `
@@ -490,6 +517,33 @@ export function renderRemove(state) {
   </section>`;
 }
 
+export function renderFusion(state) {
+  const counts = {};
+  for (const id of state.runDeck) counts[id] = (counts[id] || 0) + 1;
+  const ids = Object.keys(counts)
+    .sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
+  const recipes = FUSIONS.map(f =>
+    `${CARDS[f.a].name} + ${CARDS[f.b].name} → ${CARDS[f.result].name}`).join(' · ');
+  return `
+  <section class="screen reward-screen picker-screen">
+    ${arenaArt()}${embers(30)}
+    <p class="kicker">SHRINE CRUCIBLE · CARD FUSION</p>
+    <h1 class="reward-title">Fuse a legend</h1>
+    <p class="subtitle">${esc(state.message)}</p>
+    <p class="fusion-recipes">Recipes: ${esc(recipes)}</p>
+    ${relicBar(state)}
+    <div class="picker-grid" role="group" aria-label="Pick two recipe cards to fuse">
+      ${ids.map(id => `<button class="picker-cell ${state.fusionPick.includes(id) ? 'picked' : ''}" data-fuse="${id}"
+        aria-label="Fuse ${esc(CARDS[id].name)}">
+        ${cardFace(id, 0, true, { static:true, state, up:(state.upgraded||{})[id] || 0 })}
+        <span class="deck-count">×${counts[id]}</span>
+        <span class="picker-action">${state.fusionPick.includes(id) ? 'In crucible ✧' : 'Add to crucible'}</span>
+      </button>`).join('')}
+    </div>
+    <button class="ghost" data-action="leave-fusion">Step back from the crucible</button>
+  </section>`;
+}
+
 export function render(state) {
   const overlay = renderOverlay(state);
   if (state.screen === 'title') return renderTitle(state) + overlay;
@@ -499,6 +553,7 @@ export function render(state) {
   if (state.screen === 'shop') return renderShop(state) + overlay;
   if (state.screen === 'event') return renderEvent(state) + overlay;
   if (state.screen === 'forge') return renderForge(state) + overlay;
+  if (state.screen === 'fusion') return renderFusion(state) + overlay;
   if (state.screen === 'remove') return renderRemove(state) + overlay;
   if (state.screen === 'reward') return renderReward(state) + overlay;
   if (state.screen === 'boon') return renderBoon(state) + overlay;

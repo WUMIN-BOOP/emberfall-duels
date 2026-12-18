@@ -1,7 +1,9 @@
-// Card definitions for Emberfall Duels v5. Four elements, told apart by
+// Card definitions for Emberfall Duels v6. Four elements, told apart by
 // colour, shape and painted SVG art: Ember, Tide, Thorn and Star.
-// 48 unique cards: a 24-card starting deck plus a 36-card reward pool
-// drafted while climbing the Thorn Tower (map, relics, shop, events).
+// 60 unique cards: a 24-card starting deck, a 42-card reward pool
+// drafted while climbing the Thorn Tower (map, relics, shop, events),
+// and 6 legendary fusion cards forged at shrines from recipe pairs
+// (see fusion.js) that can be obtained no other way.
 // v5 mechanics: discardDraw (discard 1, draw 2), echo (repeat the last
 // card you played), shieldStrike (damage = your Shield + value),
 // retain (shield + keep your hand), exhaust (huge, then gone for the
@@ -117,6 +119,32 @@ export const CARDS = {
     text:'Deal 22 damage. Exhaust — gone for this duel.', flavor:'A star, spending everything.' },
   constellation: { id:'constellation', name:'Constellation', element:'star', cost:1, value:4, kind:'spectrum', rarity:'Rare', art:'constellation',
     text:'Deal 4 damage, +3 per element type played this turn.', flavor:'Connect the lights. Cut along the line.' },
+  // --- v6 tower-pool cards: drafted, bought, or studied at shrines
+  pyreWaltz: { id:'pyreWaltz', name:'Pyre Waltz', element:'ember', cost:2, value:4, kind:'multi', rarity:'Rare', art:'pyrewaltz',
+    text:'Deal 4 damage 3 times.', flavor:'Three turns around the fire. Nobody sits out.' },
+  undertow: { id:'undertow', name:'Undertow', element:'tide', cost:2, value:3, kind:'discardDraw', rarity:'Rare', art:'undertow',
+    text:'Discard 1 random card. Draw 3 cards.', flavor:'The river takes one memory, returns three.' },
+  briarTempest: { id:'briarTempest', name:'Briar Tempest', element:'thorn', cost:3, value:5, kind:'multi', rarity:'Epic', art:'tempest',
+    text:'Deal 5 damage 3 times.', flavor:'The whole hedge, thrown at once.' },
+  moonroot: { id:'moonroot', name:'Moonroot', element:'thorn', cost:2, value:11, kind:'heal', rarity:'Epic', art:'moonroot',
+    text:'Heal 11 HP and gain 5 Shield.', flavor:'Roots drink moonlight so you can keep climbing.' },
+  astralEdict: { id:'astralEdict', name:'Astral Edict', element:'star', cost:2, value:11, kind:'frost', rarity:'Rare', art:'edict',
+    text:'Deal 11 damage. Foe next attack deals 5 less.', flavor:'The stars have ruled. The thorns obey.' },
+  cometHeart: { id:'cometHeart', name:'Comet Heart', element:'star', cost:1, value:8, kind:'guardDraw', rarity:'Rare', art:'cometheart',
+    text:'Gain 8 Shield. Draw 1 card.', flavor:'It burns, it shields, it hurries.' },
+  // --- v6 fusion legends: shrine-fused from recipe pairs only
+  umbralCrown: { id:'umbralCrown', name:'Umbral Crown', element:'star', cost:3, value:26, kind:'exhaust', rarity:'Epic', art:'umbralcrown',
+    text:'Deal 26 damage. Exhaust — gone for this duel. Fusion legend.', flavor:'Wildfire, crowned by an eclipse.' },
+  verdantMoon: { id:'verdantMoon', name:'Verdant Moon', element:'thorn', cost:2, value:14, kind:'heal', rarity:'Epic', art:'verdantmoon',
+    text:'Heal 14 HP and gain 5 Shield. Fusion legend.', flavor:'A moonwell that learned to wear thorns.' },
+  phoenixHeart: { id:'phoenixHeart', name:'Phoenix Heart', element:'ember', cost:1, value:3, kind:'power', rarity:'Epic', art:'phoenixheart',
+    text:'Gain 3 Strength. Your damage cards deal +3. Fusion legend.', flavor:'It dies every turn. It beats louder every turn.' },
+  twinAegis: { id:'twinAegis', name:'Twin Aegis', element:'tide', cost:2, value:8, kind:'shieldStrike', rarity:'Epic', art:'twinaegis',
+    text:'Deal damage equal to your Shield + 8. Fusion legend.', flavor:'Two walls, one verdict.' },
+  spectrumCrown: { id:'spectrumCrown', name:'Spectrum Crown', element:'star', cost:2, value:9, kind:'spectrum', rarity:'Epic', art:'spectrumcrown',
+    text:'Deal 9 damage, +3 per element type played this turn. Fusion legend.', flavor:'Every colour, crowned at once.' },
+  worldseed: { id:'worldseed', name:'Worldseed', element:'thorn', cost:3, value:30, kind:'exhaust', rarity:'Epic', art:'worldseed',
+    text:'Deal 30 damage. Exhaust — gone for this duel. Fusion legend.', flavor:'A seed of ruin, fed on a supernova.' },
 };
 
 // Cards offered as draft rewards, shrine study and peddler stock.
@@ -127,6 +155,7 @@ export const REWARD_POOL = [
   'ashPact','cinderNova','magmaMaul','wildKindling','aegisWave','frozenMirror',
   'riptideWard','abyssalDraw','glacialArmor','thornAegis','venomFangs','rootbound',
   'stranglingVines','seedOfRuin','prismFall','gravityWell','supernova','constellation',
+  'pyreWaltz','undertow','briarTempest','moonroot','astralEdict','cometHeart',
 ];
 
 // The 24-card duelling deck the player shuffles each run.

@@ -1,4 +1,4 @@
-// Boons for Emberfall Duels v5: twelve moonlit blessings drafted
+// Boons for Emberfall Duels v6: sixteen moonlit blessings drafted
 // 1-of-3 after every card draft. Each boon is a permanent run-long
 // passive wired into the engine — a second build layer beside relics.
 
@@ -15,6 +15,10 @@ export const BOONS = {
   cinders:     { id:'cinders',     icon:'▲', name:'Boon of Cinders',     text:'Burn you apply is +1.' },
   thrift:      { id:'thrift',      icon:'◎', name:'Boon of Thrift',      text:'The peddler charges you 15 less gold.' },
   secondDawn:  { id:'secondDawn',  icon:'✿', name:'Boon of Second Dawn', text:'Heal 8 HP after every duel you win.' },
+  radiance:    { id:'radiance',    icon:'☀', name:'Boon of Radiance',    text:'Weakness hits deal +2 more bonus damage.' },
+  deepRoots:   { id:'deepRoots',   icon:'◆', name:'Boon of Deep Roots',  text:'Gain +10 Max HP and heal 10 HP.' },
+  interest:    { id:'interest',    icon:'◎', name:'Boon of Interest',    text:'After every duel you win, gain gold equal to 10% of your gold (max 20).' },
+  emberVeil:   { id:'emberVeil',   icon:'▲', name:'Boon of the Ember Veil', text:'Start every duel with +10 Shield.' },
 };
 
 export const BOON_POOL = Object.keys(BOONS);
@@ -22,7 +26,7 @@ export const BOON_POOL = Object.keys(BOONS);
 export function boonById(id) { return BOONS[id]; }
 export function hasBoon(state, id) { return (state.boons || []).includes(id); }
 
-// Three unowned boons to draft between (all twelve can be collected
+// Three unowned boons to draft between (all sixteen can be collected
 // over a long climb; duplicates are never offered).
 export function rollBoonChoices(state, shuffleFn) {
   const unowned = BOON_POOL.filter(id => !(state.boons || []).includes(id));

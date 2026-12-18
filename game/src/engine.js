@@ -1,10 +1,13 @@
-// Pure engine for Emberfall Duels v5: climb the Thorn Tower.
-// Pick a difficulty (Story / Standard / Nightmare) and a route on the
-// branching 7-floor map — battles against eight different foes, elites,
-// rest shrines (mend / hone / study / forge-upgrade), treasure vaults, a
+// Pure engine for Emberfall Duels v6: climb the Thorn Tower.
+// Pick a difficulty (Story / Standard / Nightmare), a Briar Rank
+// (ascension.js, ranks I–V) or the daily seeded climb (daily.js),
+// then a route on the branching 7-floor map — battles against ten
+// different foes, each weak to one element (weakness.js), elites,
+// rest shrines (mend / hone / study / forge-upgrade / fuse two recipe
+// cards into a legendary fusion card, fusion.js), treasure vaults, a
 // peddler (cards, relic, mending, card removal) and whispering-door
-// events — draft from 48 cards, collect 16 relics, draft 12 boons,
-// fill the codex, unlock 10 achievements,
+// events — draft from 60 cards, collect 20 relics, draft 16 boons,
+// fill the codex, unlock 14 achievements,
 // and face the two-phase Thorn Warden on the moonlit roof. HP, deck,
 // upgrades, relics and gold carry along the route. Turns, telegraphed
 // intent, status effects and scaling element combos. No DOM here.
@@ -14,6 +17,10 @@ import { MAP_NODES, nodeById, newMap, advanceMap } from './map.js';
 import { RELICS, hasRelic, rollRelicChoices } from './relics.js';
 import { goldForWin, rollDraft, rollVault, rollShop, rollEvent } from './rewards.js';
 import { BOONS, hasBoon, rollBoonChoices } from './boons.js';
+import { rankByNumber } from './ascension.js';
+import { dailySeed, dailyModifier, dailyLabel } from './daily.js';
+import { weaknessFor, weaknessBonus } from './weakness.js';
+import { findFusion } from './fusion.js';
 
 export const DIFFICULTIES = {
   story:     { id:'story',     label:'Story',     blurb:'Foes −20% HP, −2 power · score ×0.8',
@@ -32,6 +39,8 @@ export const FOES = {
   hexweaver: { name:'The Hex Weaver',     title:'Curser of the gallery', hp:80,  variant:'hexweaver', power:3, cycle:'hexweaver' },
   duelist:   { name:'The Mirror Duelist', title:'Flurry of the balcony', hp:86,  variant:'duelist',   power:4, cycle:'duelist' },
   oracle:    { name:'The Star Oracle',    title:'Reader of falling stars', hp:88, variant:'oracle',  power:3, cycle:'oracle' },
+  serpent:   { name:'The Moon Serpent',   title:'Coil of the flooded stair', hp:90, variant:'serpent', power:4, cycle:'serpent' },
+  gargoyle:  { name:'The Ember Gargoyle', title:'Stone sentinel of the perch', hp:96, variant:'gargoyle', power:5, cycle:'gargoyle' },
   warden:    { name:'The Thorn Warden',   title:'Lord of the briar',     hp:112, variant:'warden',    power:5, cycle:'warden' },
 };
 export const ENEMIES = Object.values(FOES);
@@ -49,6 +58,10 @@ export const ACHIEVEMENTS = [
   { id:'towerClimber',icon:'♜', name:'Tower Climber',  text:'Defeat the Thorn Warden and take the ember.' },
   { id:'boon3',       icon:'✧', name:'Moon-Blessed',   text:'Draft 3 boons in one climb.' },
   { id:'codexHalf',   icon:'▦', name:'Codex Keeper',   text:'Discover 24 different cards in one climb.' },
+  { id:'firstFusion', icon:'✧', name:'Fusion Smith',   text:'Fuse two cards into a legendary fusion card.' },
+  { id:'weakPoint',   icon:'☀', name:'Weak Point',     text:'Land 5 weakness hits in one climb.' },
+  { id:'dailyEmber',  icon:'☾', name:'Daily Ember',    text:'Win the daily seeded climb.' },
+  { id:'briarAscendant', icon:'♛', name:'Briar Ascendant', text:'Win the climb at Briar Rank III or higher.' },
 ];
 
 export function unlock(state, id) {
@@ -142,6 +155,26 @@ const INTENT_CYCLES = {
     { kind:'drain',  value:8,  label:'Star Drain 8 — foe heals' },
     { kind:'attack', value:13, label:'Meteor Shard 13' },
   ],
+  serpent: [
+    { kind:'flurry', value:4,  label:'Coil Flurry: 4 damage ×3' },
+    { kind:'drain',  value:8,  label:'Moon Drain 8 — foe heals' },
+    { kind:'guard',  value:14, label:'Scale Guard +14 Shield' },
+    { kind:'curse',  value:6,  label:'Tide Curse 6 — your next turn loses 1 Energy' },
+    { kind:'attack', value:14, label:'Serpent Strike 14' },
+    { kind:'charge', value:20, label:'Charging: Flood Fang next turn' },
+    { kind:'attack', value:20, label:'Flood Fang 20' },
+    { kind:'hex',    value:7,  label:'Venom Hex 7 + Burn' },
+  ],
+  gargoyle: [
+    { kind:'guard',  value:16, label:'Stone Guard +16 Shield' },
+    { kind:'attack', value:13, label:'Stone Talon 13' },
+    { kind:'nova',   value:11, label:'Ember Nova 11 — shatters half your Shield, +3 Burn' },
+    { kind:'attack', value:11, label:'Wing Buffet 11' },
+    { kind:'summon', value:12, label:'Wake a Briar Imp: +12 Shield, foe grows stronger' },
+    { kind:'charge', value:22, label:'Charging: Meteor Perch next turn' },
+    { kind:'attack', value:22, label:'Meteor Perch 22' },
+    { kind:'drain',  value:8,  label:'Stone Drain 8 — foe heals' },
+  ],
   warden: [
     { kind:'attack', value:9,  label:'Thorn Strike 9' },
     { kind:'guard',  value:15, label:'Briar Guard +15 Shield' },
@@ -177,10 +210,16 @@ export function intentForTurn(turn, enraged = false, power = 4, cycle = 'standar
   return { ...base };
 }
 
-export function newGame(seed = Date.now() % 2147483647, difficulty = 'standard') {
+export function newGame(seed = Date.now() % 2147483647, difficulty = 'standard', opts = {}) {
+  const daily = !!opts.daily;
+  const rank = rankByNumber(opts.rank || 0).rank;
+  if (daily) seed = dailySeed();
   const rng = makeRng(seed);
   const state = {
-    screen:'title', seed, rng,
+    screen:'title', seed, rng, rank, daily,
+    dailyModifier: daily ? dailyModifier().id : null,
+    dailyLabel: daily ? dailyLabel() : '',
+    fusions:0, weaknessHits:0, fusionPick:[],
     difficulty: DIFFICULTIES[difficulty] ? difficulty : 'standard',
     battle:0, battlesTotal:7, cleared:0,
     boons:[], boonChoices:[], seenFoes:[], firstDamageUsed:false,
@@ -199,7 +238,23 @@ export function newGame(seed = Date.now() % 2147483647, difficulty = 'standard')
     message:'', log:[], busy:false, lastPlayed:null, fx:[], enraged:false,
     rewardChoices:[],
   };
-  state.message = 'The Thorn Tower rises through the moonlight. Choose your route up.';
+  // Briar Rank and daily-seed starting adjustments (real, not cosmetic).
+  state.gold = Math.max(0, state.gold + rankByNumber(rank).startGold);
+  if (daily) {
+    const mod = dailyModifier();
+    if (mod.id === 'emberDawn') state.player.strength += 1;
+    else if (mod.id === 'moonPurse') state.gold += 80;
+    else if (mod.id === 'thornHarvest') state.relics.push('thornIdol');
+    else if (mod.id === 'starfallGift') { state.runDeck.push('supernova'); state.drafted.push('supernova'); }
+    else if (mod.id === 'glassTower') { state.player.maxHp -= 6; state.player.hp -= 6; }
+    else if (mod.id === 'tideBlessing') {
+      state.relics.push('tidePearl');
+      state.player.maxHp += 4; state.player.hp += 4;
+    }
+    state.message = `${state.dailyLabel} — ${mod.text} Choose your route up.`;
+  } else {
+    state.message = 'The Thorn Tower rises through the moonlight. Choose your route up.';
+  }
   return state;
 }
 
@@ -220,8 +275,10 @@ export function effValue(state, card) {
 export function setupBattle(state, node) {
   const def = FOES[node.foe];
   const diff = DIFFICULTIES[state.difficulty] || DIFFICULTIES.standard;
-  const hp = Math.round(def.hp * diff.hpMult);
-  const power = Math.max(0, def.power + diff.powerDelta + (state.nextFoePower || 0));
+  const rankDef = rankByNumber(state.rank || 0);
+  const hp = Math.round(def.hp * diff.hpMult * rankDef.foeHpMult);
+  const power = Math.max(0, def.power + diff.powerDelta + rankDef.foePower
+    + (state.dailyModifier === 'emberDawn' ? 1 : 0) + (state.nextFoePower || 0));
   state.nextFoePower = 0;
   state.node = node;
   state.battle = node.floor - 1;
@@ -230,7 +287,8 @@ export function setupBattle(state, node) {
   state.enemy = { name:def.name, title:`Floor ${node.floor} · ${def.title}`, variant:def.variant,
     foeId:node.foe, cycle:def.cycle, power, hp, maxHp:hp, shield:0, burn:0, poison:0, handSize:5 };
   state.player.shield = (hasRelic(state, 'tidePearl') ? 8 : 0)
-    + (hasRelic(state, 'glacierHeart') ? 5 : 0) + (hasBoon(state, 'aegis') ? 6 : 0);
+    + (hasRelic(state, 'glacierHeart') ? 5 : 0) + (hasBoon(state, 'aegis') ? 6 : 0)
+    + (hasBoon(state, 'emberVeil') ? 10 : 0) + (hasRelic(state, 'moonDial') ? 4 : 0);
   if (hasRelic(state, 'venomVial')) state.enemy.poison = 3;
   if (!state.seenFoes.includes(node.foe)) state.seenFoes.push(node.foe);
   state.player.burn = 0;
@@ -242,6 +300,8 @@ export function setupBattle(state, node) {
   state.weakened = 0; state.lastElement = null; state.combo = 0;
   state.lastPlayed = null; state.prevPlayed = null; state.fx = []; state.enraged = false;
   state.firstEmberUsed = false; state.firstDamageUsed = false; state.retainHand = false; state.elementsThisTurn = [];
+  const weak = weaknessFor(node.foe);
+  state.enemy.weakness = weak ? weak.element : null;
   state.message = node.type === 'boss'
     ? 'The Thorn Warden rises on the moonlit roof. Take the ember, or feed the hedge.'
     : node.type === 'elite'
@@ -304,6 +364,10 @@ export function chooseRest(state, choice) {
   } else if (choice === 'forge') {
     state.screen = 'forge';
     state.message = 'The shrine forge flares. Choose one card to upgrade permanently.';
+  } else if (choice === 'fuse') {
+    state.screen = 'fusion';
+    state.fusionPick = [];
+    state.message = 'The shrine crucible glows. Pick two recipe cards to fuse into a legend.';
   } else return null;
   return choice;
 }
@@ -317,6 +381,39 @@ export function forgeCard(state, id) {
   backToMap(state, `Forged: ${card.name} is now ${card.name}+${state.upgraded[id]} (value ${effValue(state, card)}). Upward.`);
   state.log.push(`Forged ${card.name} to +${state.upgraded[id]}.`);
   return id;
+}
+
+// Fusion: pick two deck cards at a shrine; a recipe pair is consumed
+// and the legendary fusion card joins the deck (fusion.js recipes).
+export function pickFusion(state, id) {
+  if (state.screen !== 'fusion' || !state.runDeck.includes(id)) return null;
+  if (state.fusionPick.length === 1 && state.fusionPick[0] === id
+      && state.runDeck.filter(x => x === id).length < 2) {
+    state.fusionPick = [];
+    state.message = 'You set the card back down. Pick two recipe cards to fuse.';
+    return 'cleared';
+  }
+  state.fusionPick.push(id);
+  if (state.fusionPick.length < 2) {
+    state.message = `${CARDS[id].name} waits in the crucible. Pick its fusion partner.`;
+    return 'picked';
+  }
+  const [a, b] = state.fusionPick;
+  state.fusionPick = [];
+  const recipe = findFusion(a, b);
+  if (!recipe) {
+    state.message = `${CARDS[a].name} and ${CARDS[b].name} refuse to fuse — no recipe joins them. Pick a recipe pair.`;
+    return 'no-recipe';
+  }
+  for (const ingredient of [a, b]) state.runDeck.splice(state.runDeck.indexOf(ingredient), 1);
+  state.runDeck.push(recipe.result);
+  state.drafted.push(recipe.result);
+  if (hasRelic(state, 'starAnvil')) state.upgraded[recipe.result] = (state.upgraded[recipe.result] || 0) + 1;
+  state.fusions += 1;
+  unlock(state, 'firstFusion');
+  state.log.push(`Fused ${CARDS[a].name} + ${CARDS[b].name} into ${CARDS[recipe.result].name}.`);
+  backToMap(state, `Fusion! ${CARDS[a].name} + ${CARDS[b].name} become ${CARDS[recipe.result].name} — ${CARDS[recipe.result].text} Upward.`);
+  return recipe.result;
 }
 
 export function chooseRelic(state, index) {
@@ -465,6 +562,7 @@ export function chooseBoon(state, index) {
   else if (id === 'vitality') { state.player.maxHp += 6; state.player.hp += 6; }
   else if (id === 'mending') state.player.hp = Math.min(state.player.maxHp, state.player.hp + 12);
   else if (id === 'fortune') { state.gold += 45; if (state.gold >= 150) unlock(state, 'rich'); }
+  else if (id === 'deepRoots') { state.player.maxHp += 10; state.player.hp += 10; }
   if (state.boons.length >= 3) unlock(state, 'boon3');
   state.boonChoices = [];
   state.log.push(`Drafted boon ${BOONS[id].name}.`);
@@ -499,7 +597,9 @@ function dealDamage(state, target, amount, fxKind = 'hit') {
 function checkEnd(state) {
   if (state.enemy.hp <= 0) {
     const node = state.node;
-    state.lastGold = goldForWin(state, node ? node.type : 'battle');
+    state.lastGold = goldForWin(state, node ? node.type : 'battle')
+      + (hasBoon(state, 'interest') && node && node.type !== 'boss'
+        ? Math.min(20, Math.floor(state.gold * 0.1)) : 0);
     state.gold += state.lastGold;
     if (hasBoon(state, 'secondDawn')) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
@@ -510,6 +610,8 @@ function checkEnd(state) {
     if (state.player.hp >= state.battleStartHp) unlock(state, 'flawless');
     if (node && node.type === 'boss') {
       unlock(state, 'towerClimber');
+      if (state.daily) unlock(state, 'dailyEmber');
+      if ((state.rank || 0) >= 3) unlock(state, 'briarAscendant');
       advanceMap(state.map);
       state.cleared = state.map.cleared;
       state.screen = 'win';
@@ -691,9 +793,15 @@ export function playCard(state, index) {
   if (card.element === 'ember') state.firstEmberUsed = true;
   const quillBonus = damaging && hasRelic(state, 'cometQuill') && !state.firstDamageUsed ? 2 : 0;
   if (damaging) state.firstDamageUsed = true;
-  const str = damaging ? state.player.strength + quillBonus : 0;
+  const weakBonus = damaging ? weaknessBonus(state, card) : 0;
+  if (weakBonus) {
+    state.weaknessHits += 1;
+    if (state.weaknessHits >= 5) unlock(state, 'weakPoint');
+  }
+  const str = damaging ? state.player.strength + quillBonus + weakBonus : 0;
 
   let event = applyEffect(state, card, { comboBonus, str, charmBonus });
+  if (weakBonus) event += ` Weakness hit +${weakBonus}!`;
   if (comboBonus) event += ` Element combo +${comboBonus}!`;
   if (!state.elementsThisTurn.includes(card.element)) state.elementsThisTurn.push(card.element);
   state.prevPlayed = state.lastPlayed;
@@ -777,7 +885,12 @@ export function endTurn(state) {
   }
   state.turn += 1;
   state.maxEnergy = state.turn >= 3 ? 4 : 3;
-  state.energy = Math.max(1, state.maxEnergy - state.player.curse);
+  state.energy = Math.max(1, state.maxEnergy - state.player.curse
+    + (hasRelic(state, 'tideHourglass') && state.turn % 3 === 0 ? 1 : 0));
+  if (hasRelic(state, 'moonDial')) {
+    state.player.shield += 4;
+    events.push('The Moon Dial turns: +4 Shield.');
+  }
   if (state.player.curse) events.push(`The curse bites: Energy ${state.energy}/${state.maxEnergy} this turn.`);
   state.player.curse = 0;
   if (!hasRelic(state, 'glacierHeart')) state.player.shield = Math.floor(state.player.shield / 2);
@@ -801,5 +914,8 @@ export function score(state) {
   const winBonus = state.screen === 'win' ? 800 + state.player.hp * 15 : 0;
   const speedBonus = state.screen === 'win' ? Math.max(0, (12 - state.turn) * 25) : 0;
   const diff = DIFFICULTIES[state.difficulty] || DIFFICULTIES.standard;
-  return Math.round((base + winBonus + speedBonus) * diff.scoreMult);
+  const dailyBonus = state.screen === 'win' && state.daily
+    ? 300 + (state.dailyModifier === 'glassTower' ? 600 : 0) : 0;
+  return Math.round((base + winBonus + speedBonus + dailyBonus)
+    * diff.scoreMult * rankByNumber(state.rank || 0).scoreMult);
 }

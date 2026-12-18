@@ -1,4 +1,4 @@
-// Painted SVG art for Emberfall Duels v5: 48 unique card scenes, every card gets a little
+// Painted SVG art for Emberfall Duels v6: 60 unique card scenes, every card gets a little
 // scene, the Warden and the Duelist get full portraits, and the arena
 // gets a moonlit briar backdrop. Pure inline SVG — no image files,
 // no network, works offline.
@@ -234,6 +234,54 @@ const SCENES = {
     <path d="M142 26 L178 2 L166 44 L138 52Z" fill="#e6ccff"/>
     <path d="M142 26 L166 44" stroke="#c792ff" stroke-width="4"/>
     ${[[52,52],[78,34],[36,80]].map(([x,y])=>`<path d="M${x} ${y-9} l2.5 6.5 l6.5 2.5 l-6.5 2.5 l-2.5 6.5 l-2.5 -6.5 l-6.5 -2.5 l6.5 -2.5Z" fill="#fff"/>`).join('')}`,
+  pyrewaltz: (g) => `<circle cx="100" cy="58" r="50" fill="url(#glow${g})"/>
+    ${[0,120,240].map(a=>`<path d="M100 58 q26 -30 8 -52 q-20 16 -8 52Z" fill="#ff6a1f" opacity=".92" transform="rotate(${a} 100 58)"/>`).join('')}
+    ${[60,180,300].map(a=>`<circle cx="100" cy="20" r="7" fill="#ffd27a" transform="rotate(${a} 100 58)"/>`).join('')}
+    <circle cx="100" cy="58" r="13" fill="#fff3d6"/>`,
+  undertow: (g) => `<circle cx="100" cy="58" r="50" fill="url(#glow${g})"/>
+    <path d="M8 34 q46 -22 92 0 t92 0" fill="none" stroke="#bdeaff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M100 44 m-34 0 a34 28 0 1 1 34 28 a22 18 0 1 0 -22 -18" fill="none" stroke="#39c2ff" stroke-width="9" stroke-linecap="round"/>
+    <path d="M100 96 l0 18 M88 104 l12 12 l12 -12" stroke="#eaf7ff" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  tempest: (g) => `<circle cx="100" cy="56" r="52" fill="url(#glow${g})"/>
+    ${[[24,92,96,30],[52,104,128,22],[88,108,164,40]].map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1} C${x1+30} ${y1-34} ${x2-24} ${y2+30} ${x2} ${y2}" fill="none" stroke="#2e9e57" stroke-width="9" stroke-linecap="round"/><path d="M${x2} ${y2} l-4 -16 l16 8Z" fill="#d8ffd8"/>`).join('')}
+    ${[[70,66],[112,52],[140,84]].map(([x,y])=>`<path d="M${x} ${y} q14 -12 26 -4 q-12 12 -26 4Z" fill="#7be382"/>`).join('')}`,
+  moonroot: (g) => `<circle cx="100" cy="54" r="50" fill="url(#glow${g})"/>
+    <path d="M118 16 a34 34 0 1 0 20 58 a42 42 0 0 1 -20 -58Z" fill="#fdf6d8"/>
+    <path d="M100 74 C92 92 76 100 58 106 M100 74 C100 94 96 106 88 118 M100 74 C108 92 124 100 142 106" fill="none" stroke="#2e9e57" stroke-width="8" stroke-linecap="round"/>
+    <path d="M100 74 q-4 -18 -18 -26 M100 74 q4 -20 20 -28" fill="none" stroke="#7be382" stroke-width="6" stroke-linecap="round"/>`,
+  edict: (g) => `<circle cx="100" cy="56" r="50" fill="url(#glow${g})"/>
+    <rect x="66" y="18" width="68" height="84" rx="8" fill="#f3e8ff" stroke="#c792ff" stroke-width="4" transform="rotate(-5 100 60)"/>
+    <path d="M100 30 l5 13 l13 2 l-10 9 l3 13 l-11 -7 l-11 7 l3 -13 l-10 -9 l13 -2Z" fill="#7a3fd1"/>
+    <path d="M78 82 h44 M78 94 h32" stroke="#7a3fd1" stroke-width="5" stroke-linecap="round"/>`,
+  cometheart: (g) => `<circle cx="112" cy="54" r="50" fill="url(#glow${g})"/>
+    <path d="M118 96 C88 76 76 60 76 44 a19 17 0 0 1 42 -6 a19 17 0 0 1 42 6 c0 16 -12 32 -42 52Z" fill="#e6ccff" transform="translate(-6 2)"/>
+    <path d="M84 44 L20 16 M92 58 L30 44 M96 72 L44 72" stroke="#c792ff" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="112" cy="62" r="9" fill="#fff"/>`,
+  umbralcrown: (g) => `<circle cx="100" cy="56" r="54" fill="url(#glow${g})"/>
+    <circle cx="100" cy="44" r="30" fill="#150a33" stroke="#ffd27a" stroke-width="5"/>
+    <path d="M52 96 L64 56 L88 78 L100 48 L112 78 L136 56 L148 96Z" fill="#2b1052" stroke="#c792ff" stroke-width="4"/>
+    ${[64,100,136].map(x=>`<circle cx="${x}" cy="86" r="6" fill="#ff7a2f"/>`).join('')}`,
+  verdantmoon: (g) => `<circle cx="100" cy="56" r="52" fill="url(#glow${g})"/>
+    <path d="M126 14 a40 40 0 1 0 24 68 a50 50 0 0 1 -24 -68Z" fill="#d8ffd8"/>
+    <path d="M44 104 C70 78 96 84 118 62 M60 112 C88 92 118 96 146 76" fill="none" stroke="#1d7a44" stroke-width="8" stroke-linecap="round"/>
+    ${[[66,92],[104,84],[138,68]].map(([x,y])=>`<path d="M${x} ${y} q14 -14 28 -6 q-12 14 -28 6Z" fill="#7be382"/>`).join('')}`,
+  phoenixheart: (g) => `<circle cx="100" cy="58" r="54" fill="url(#glow${g})"/>
+    <path d="M62 62 C34 52 22 30 28 10 C46 28 60 38 76 44 M138 62 C166 52 178 30 172 10 C154 28 140 38 124 44" fill="#ff6a1f" opacity=".9"/>
+    <path d="M100 108 C64 84 50 64 50 46 a22 20 0 0 1 50 -8 a22 20 0 0 1 50 8 c0 18 -14 38 -50 62Z" fill="#e63b2e"/>
+    <path d="M100 92 C78 76 68 62 68 50 a14 12 0 0 1 32 -4 a14 12 0 0 1 32 4 c0 12 -10 26 -32 42Z" fill="#ffd27a"/>`,
+  twinaegis: (g) => `<circle cx="100" cy="56" r="52" fill="url(#glow${g})"/>
+    <path d="M72 22 L104 32 V66 C104 90 90 104 72 112 C54 104 40 90 40 66 V32Z" fill="#0b4a73" stroke="#39c2ff" stroke-width="5"/>
+    <path d="M128 22 L160 32 V66 C160 90 146 104 128 112 C110 104 96 90 96 66 V32Z" fill="#0d5c38" stroke="#7be382" stroke-width="5"/>
+    <path d="M72 44 l6 14 l-6 20 l-6 -20Z" fill="#bdeaff"/><path d="M128 44 l6 14 l-6 20 l-6 -20Z" fill="#d8ffd8"/>`,
+  spectrumcrown: (g) => `<circle cx="100" cy="56" r="54" fill="url(#glow${g})"/>
+    <path d="M40 98 L52 48 L82 74 L100 38 L118 74 L148 48 L160 98Z" fill="#2b1052" stroke="#ffd27a" stroke-width="4"/>
+    ${[['#ff7a2f',58],['#39c2ff',82],['#7be382',106],['#c792ff',130]].map(([c,x])=>`<circle cx="${x}" cy="84" r="9" fill="${c}"/>`).join('')}
+    <path d="M100 14 l4 10 l10 2 l-8 7 l2 10 l-8 -6 l-8 6 l2 -10 l-8 -7 l10 -2Z" fill="#fff3d6"/>`,
+  worldseed: (g) => `<circle cx="100" cy="58" r="56" fill="url(#glow${g})"/>
+    ${[0,45,90,135,180,225,270,315].map(a=>`<path d="M100 58 L105 8 L110 58Z" fill="#c792ff" opacity=".75" transform="rotate(${a} 100 58)"/>`).join('')}
+    <ellipse cx="100" cy="68" rx="30" ry="40" fill="#3a2410" stroke="#7be382" stroke-width="5"/>
+    <path d="M100 34 C108 52 108 84 100 104 C92 84 92 52 100 34Z" fill="#7be382"/>
+    <path d="M100 40 q-2 -20 -18 -30 M100 40 q4 -22 22 -30" fill="none" stroke="#2e9e57" stroke-width="6" stroke-linecap="round"/>`,
 };
 
 let uid = 0;
@@ -256,11 +304,14 @@ export function cardArt(card) {
 // Thorn Warden (hooded lord, antler thorns, ember eyes).
 export function wardenArt(enraged, variant = 'warden') {
   const eye = enraged ? '#ff3b1f' : variant === 'sprite' ? '#a7f3a0' : variant === 'knight' || variant === 'duelist' ? '#9fdcff'
-    : variant === 'acolyte' ? '#ffd27a' : variant === 'hexweaver' || variant === 'oracle' ? '#e6ccff' : '#ffb347';
+    : variant === 'acolyte' ? '#ffd27a' : variant === 'hexweaver' || variant === 'oracle' ? '#e6ccff'
+    : variant === 'gargoyle' ? '#ffd27a' : variant === 'serpent' ? '#bdeaff' : '#ffb347';
   const cloak = variant === 'sprite' ? '#1d6a3e' : variant === 'knight' ? '#1c4636' : variant === 'acolyte' ? '#5c2a10'
-    : variant === 'hexweaver' ? '#341263' : variant === 'duelist' ? '#16324a' : variant === 'oracle' ? '#241452' : '#123524';
+    : variant === 'hexweaver' ? '#341263' : variant === 'duelist' ? '#16324a' : variant === 'oracle' ? '#241452'
+    : variant === 'gargoyle' ? '#3d4450' : variant === 'serpent' ? '#0b3a5c' : '#123524';
   const inner = variant === 'sprite' ? '#0f3d22' : variant === 'knight' ? '#10291d' : variant === 'acolyte' ? '#33180a'
-    : variant === 'hexweaver' ? '#1e0a3d' : variant === 'duelist' ? '#0c1e2e' : variant === 'oracle' ? '#150a33' : '#0a2417';
+    : variant === 'hexweaver' ? '#1e0a3d' : variant === 'duelist' ? '#0c1e2e' : variant === 'oracle' ? '#150a33'
+    : variant === 'gargoyle' ? '#232830' : variant === 'serpent' ? '#062540' : '#0a2417';
   const scale = variant === 'sprite' ? 'transform="translate(110 118) scale(.8) translate(-110 -118)"' : '';
   const plume = variant === 'knight'
     ? '<path d="M110 44 C96 18 74 8 52 14 C74 24 90 38 100 56Z" fill="#39c2ff" opacity=".9"/><path d="M110 44 C124 18 146 8 168 14 C146 24 130 38 120 56Z" fill="#1288c9" opacity=".9"/>' : '';
@@ -275,6 +326,10 @@ export function wardenArt(enraged, variant = 'warden') {
     : variant === 'oracle'
     ? '<circle cx="110" cy="86" r="78" fill="none" stroke="#c792ff" stroke-width="3" opacity=".8"/><circle cx="110" cy="86" r="94" fill="none" stroke="#ffd27a" stroke-width="2" opacity=".55"/>'
       + [[110,8],[188,86],[110,164],[32,86],[165,31],[55,141]].map(([x,y])=>'<path d="M'+x+' '+(y-11)+' l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z" fill="#fff3d6"/>').join('')
+    : variant === 'gargoyle'
+    ? '<path d="M70 96 C30 78 12 44 20 12 C44 40 62 62 78 82Z" fill="#565f6e" opacity=".95"/><path d="M150 96 C190 78 208 44 200 12 C176 40 158 62 142 82Z" fill="#565f6e" opacity=".95"/><path d="M84 52 L72 22 L96 40 M136 52 L148 22 L124 40" fill="#8a94a6"/>'
+    : variant === 'serpent'
+    ? '<path d="M30 196 C70 168 150 168 190 196 C150 182 70 182 30 196Z" fill="#1288c9" opacity=".85"/><path d="M48 176 C84 154 136 154 172 176 C136 164 84 164 48 176Z" fill="#39c2ff" opacity=".7"/><path d="M110 44 C96 20 74 12 54 20 C76 26 92 38 100 54Z" fill="#bdeaff" opacity=".9"/>'
     : '';
   return `<svg class="portrait-svg" viewBox="0 0 220 220" aria-hidden="true">
     <defs><radialGradient id="wglow" cx=".5" cy=".42" r=".55">

@@ -1,11 +1,12 @@
-// Emberfall Duels v5 entry point: wires engine state to the table,
+// Emberfall Duels v6 entry point: wires engine state to the table,
 // handles mouse, touch and keyboard (1–7 cards, E end turn, D deck,
-// H help, A achievements, M music, R restart), difficulty select on
-// the title screen, and deterministic screenshot scenes
-// (?shot=title|map|battle|win|loss&seed=7).
+// H help, A achievements, M music, R restart), difficulty + Briar
+// Rank select and the daily seeded climb on the title screen, shrine
+// card fusion, and deterministic screenshot scenes
+// (?shot=title|map|battle|win|loss|fusion&seed=7).
 
 import { newGame, playCard, endTurn, chooseReward, setupBattle, chooseNode, chooseRest,
-         chooseRelic, buyShopItem, leaveShop, chooseEvent, forgeCard, removeCard, chooseBoon } from './engine.js';
+         chooseRelic, buyShopItem, leaveShop, chooseEvent, forgeCard, removeCard, chooseBoon, pickFusion } from './engine.js';
 import { nodeById } from './map.js';
 import { CARDS } from './cards.js';
 import { render } from './render.js';
@@ -18,6 +19,7 @@ const seed = Number(params.get('seed')) || 7;
 
 let state = newGame(seed);
 let selectedDifficulty = 'standard';
+let selectedRank = 0;
 
 function paint(announce) {
   app.innerHTML = render(state);
@@ -25,12 +27,14 @@ function paint(announce) {
   else if (state.screen === 'battle') status.textContent = state.message;
 }
 
-function startDuel() {
-  state = newGame((Date.now() % 2147483647) || seed, selectedDifficulty);
+function startDuel(daily = false) {
+  state = newGame((Date.now() % 2147483647) || seed, selectedDifficulty,
+    { rank: selectedRank, daily });
   state.musicOn = isMusicOn();
   state.screen = 'map';
   playSound('draw');
-  paint('The climb begins. Choose your route up the Thorn Tower.');
+  paint(daily ? `${state.dailyLabel}. The seeded climb begins.`
+    : 'The climb begins. Choose your route up the Thorn Tower.');
 }
 
 function restart() {
@@ -100,6 +104,19 @@ app.addEventListener('click', (event) => {
     doPlay(Number(cardButton.dataset.play));
     return;
   }
+  const fuseButton = event.target.closest('[data-fuse]');
+  if (fuseButton && state.screen === 'fusion') {
+    const fused = pickFusion(state, fuseButton.dataset.fuse);
+    playSound(fused === 'no-recipe' ? 'deny' : 'draft'); paint();
+    return;
+  }
+  const rankButton = event.target.closest('[data-rank]');
+  if (rankButton && state.screen === 'title') {
+    selectedRank = Number(rankButton.dataset.rank);
+    state.rank = selectedRank;
+    playSound('play'); paint();
+    return;
+  }
   const difficultyButton = event.target.closest('[data-difficulty]');
   if (difficultyButton && state.screen === 'title') {
     selectedDifficulty = difficultyButton.dataset.difficulty;
@@ -129,6 +146,12 @@ app.addEventListener('click', (event) => {
   if (!actionButton) return;
   const action = actionButton.dataset.action;
   if (action === 'start') startDuel();
+  else if (action === 'daily') startDuel(true);
+  else if (action === 'leave-fusion' && state.screen === 'fusion') {
+    state.screen = 'rest'; state.fusionPick = [];
+    state.message = 'You step back from the crucible. Mend, hone, study, forge, or fuse?';
+    playSound('play'); paint();
+  }
   else if (action === 'restart') restart();
   else if (action === 'deck' || action === 'help' || action === 'achievements' || action === 'codex') {
     state.overlay = state.overlay === action ? null : action;
@@ -171,8 +194,13 @@ window.addEventListener('keydown', (event) => {
     if (id && chooseNode(state, id)) { playSound('draw'); paint(); }
     return;
   }
-  if (state.screen === 'rest' && key >= '1' && key <= '4') {
-    if (chooseRest(state, ['mend','hone','study','forge'][Number(key) - 1])) { playSound('heal'); paint(); }
+  if (state.screen === 'rest' && key >= '1' && key <= '5') {
+    if (chooseRest(state, ['mend','hone','study','forge','fuse'][Number(key) - 1])) { playSound('heal'); paint(); }
+    return;
+  }
+  if (state.screen === 'fusion' && key >= '1' && key <= '9') {
+    const cell = document.querySelectorAll('[data-fuse]')[Number(key) - 1];
+    if (cell) { pickFusion(state, cell.dataset.fuse); playSound('draft'); paint(); }
     return;
   }
   if (state.screen === 'event' && (key === '1' || key === '2')) {
@@ -212,14 +240,15 @@ function shotScene(name) {
     state.message = 'Whispering Door survived. Choose your next route — Star Shrine or the Second Door?';
   } else if (name === 'battle') {
     state.difficulty = 'nightmare';
+    state.rank = 5; state.fusions = 2; state.weaknessHits = 6;
     state.map.visited = ['a', 'd', 'g', 'j', 'p', 'r'];
     state.map.current = 'k';
     setupBattle(state, nodeById('k'));
     state.screen = 'battle';
     state.cleared = 6;
-    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill'];
-    state.boons = ['chains', 'aegis', 'might'];
-    state.seenFoes = ['sprite', 'hexweaver', 'duelist', 'oracle', 'warden'];
+    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil'];
+    state.boons = ['chains', 'aegis', 'might', 'radiance'];
+    state.seenFoes = ['sprite', 'hexweaver', 'duelist', 'oracle', 'serpent', 'gargoyle', 'warden'];
     state.gold = 86;
     state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'prismFall', 'aegisWave'];
     state.drafted = ['wildfire', 'eclipse', 'prismFall', 'aegisWave'];
@@ -232,7 +261,7 @@ function shotScene(name) {
     state.enemy.hp = 62; state.enemy.shield = 6; state.enemy.burn = 3; state.enemy.poison = 3;
     state.enraged = true;
     state.energy = 4; state.maxEnergy = 4;
-    state.hand = ['prismFall', 'aegisWave', 'frozenMirror', 'cinderNova', 'supernova'];
+    state.hand = ['spectrumCrown', 'twinAegis', 'frozenMirror', 'worldseed', 'umbralCrown'];
     state.deck = state.deck.slice(0, 11);
     state.discard = ['sparkSlash', 'kindle', 'emberHeart', 'moonlitStep'];
     state.exhausted = ['seedOfRuin'];
@@ -243,7 +272,16 @@ function shotScene(name) {
     state.played = 14; state.damageDealt = 96;
     state.intent = { kind: 'nova', value: 21, label: 'Thorn Nova 21 — shatters half your Shield, +3 Burn' };
     state.fx = [{ side:'enemy', text:'-17', kind:'hit' }];
-    state.message = 'Ember Surge hits for 17. Combo ×3 live — Prism Fall+1 falls in 3 colours, or let Aegis Wave strike with your 14 Shield!';
+    state.message = 'Ember Surge hits for 17 — weakness hit! Combo ×3 live: Worldseed deals 30, or Twin Aegis strikes with your 14 Shield!';
+  } else if (name === 'fusion') {
+    state.screen = 'fusion'; state.cleared = 4;
+    state.node = nodeById('o');
+    state.player.hp = 31; state.gold = 112;
+    state.relics = ['emberCharm', 'starAnvil'];
+    state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'seedOfRuin', 'supernova'];
+    state.drafted = ['wildfire', 'eclipse', 'seedOfRuin', 'supernova'];
+    state.fusionPick = ['wildfire'];
+    state.message = 'Wildfire Crown waits in the crucible. Pick Eclipse to fuse the Umbral Crown.';
   } else if (name === 'boon') {
     state.screen = 'boon'; state.cleared = 3;
     state.player.hp = 31; state.gold = 112;
@@ -261,27 +299,29 @@ function shotScene(name) {
     setupBattle(state, nodeById('k'));
     state.screen = 'win'; state.cleared = 7;
     state.difficulty = 'nightmare';
-    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill'];
-    state.boons = ['chains', 'aegis', 'might', 'fortune'];
+    state.rank = 5; state.fusions = 2; state.weaknessHits = 9;
+    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil'];
+    state.boons = ['chains', 'aegis', 'might', 'fortune', 'radiance'];
     state.gold = 86;
     state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'prismFall'];
     state.upgraded = { prismFall: 1, sparkSlash: 1 };
-    state.achievements = ['firstBlood', 'combo4', 'eliteSlayer', 'relic3', 'boon3', 'towerClimber'];
+    state.achievements = ['firstBlood', 'combo4', 'eliteSlayer', 'relic3', 'boon3', 'firstFusion', 'weakPoint', 'briarAscendant', 'towerClimber'];
     state.turn = 7; state.played = 47; state.damageDealt = 286; state.maxCombo = 3;
     state.player.hp = 14; state.enemy.hp = 0;
-    state.message = 'Supernova spends a star for 31 with combo and Strength. Nightmare tower climbed — the ember is yours.';
+    state.message = 'Worldseed blooms for 39 with combo, Strength and weakness. Nightmare, Rank V — the ember is yours.';
   } else if (name === 'loss') {
-    state.map.visited = ['a', 'b', 'g', 'l', 'n'];
-    setupBattle(state, nodeById('n'));
+    state.map.visited = ['a', 'b', 'g', 'j', 'u'];
+    setupBattle(state, nodeById('u'));
     state.screen = 'loss'; state.cleared = 5;
-    state.relics = ['emberCharm', 'tidePearl', 'venomVial'];
-    state.boons = ['venom', 'vigor'];
+    state.rank = 3; state.fusions = 1; state.weaknessHits = 4;
+    state.relics = ['emberCharm', 'tidePearl', 'venomVial', 'moonDial'];
+    state.boons = ['venom', 'vigor', 'radiance'];
     state.gold = 74;
     state.runDeck = [...state.runDeck, 'wildfire', 'ashPact'];
     state.achievements = ['firstBlood', 'combo4'];
     state.turn = 9; state.played = 24; state.damageDealt = 132; state.maxCombo = 2;
     state.player.hp = 0; state.enemy.hp = 12;
-    state.message = 'The Star Oracle\'s Falling Star finds the gap on floor 5. The briar closes — this time.';
+    state.message = 'The Moon Serpent\'s Flood Fang finds the gap on floor 5. The briar closes — this time.';
   }
   paint();
 }
