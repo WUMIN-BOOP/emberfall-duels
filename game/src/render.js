@@ -191,11 +191,11 @@ export function renderTitle(state) {
     <h1>Emberfall<br><span>Duels</span></h1>
     <p class="subtitle">A roguelite climb up the moonlit Thorn Tower: choose your route through
       battles, elites, shrines, vaults, a peddler and whispering doors. Draft, forge, fuse and thin
-      your deck, collect 20 relics, draft 16 boons, exploit warden weaknesses — and take the ember from the Thorn Warden.</p>
+      your deck, collect 24 relics, draft 20 boons, exploit warden weaknesses — and take the ember from the Thorn Warden.</p>
     <div class="feature-badges" aria-label="Game features">
-      <span>60 CARDS</span><span>10 WARDENS</span><span>20 RELICS</span><span>16 BOONS</span>
-      <span>7 FLOORS · 21 NODES</span><span>16 ACHIEVEMENTS</span><span>6 FUSIONS</span>
-      <span>WEAKNESSES</span><span>PHASE TWO ×10</span><span>S/A/B GRADES</span><span>BRIAR RANKS I–V</span><span>DAILY SEED</span>
+      <span>72 CARDS</span><span>12 WARDENS</span><span>24 RELICS</span><span>20 BOONS</span>
+      <span>7 FLOORS · 22 NODES</span><span>20 ACHIEVEMENTS</span><span>6 FUSIONS</span>
+      <span>WEAKNESSES</span><span>PHASE TWO ×12</span><span>S/A/B GRADES</span><span>BRIAR RANKS I–V</span><span>DAILY SEED</span>
     </div>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
@@ -218,7 +218,7 @@ export function renderTitle(state) {
     </div>
     <div class="howto">
       <div><strong>Choose your route</strong><span>Branching tower map: battle, elite, shrine, vault or shop — risk for reward.</span></div>
-      <div><strong>Draft, forge, fuse, thin</strong><span>1-of-3 drafts, boon drafts, shrine forge upgrades, 6 fusion legends, peddler removal, 20 relics.</span></div>
+      <div><strong>Draft, forge, fuse, thin</strong><span>1-of-3 drafts, boon drafts, shrine forge upgrades, 6 fusion legends, peddler removal, 24 relics.</span></div>
       <div><strong>Chain &amp; exploit</strong><span>Same element in a row: combo +2, +4, +6… First weakness hit each turn: +${WEAKNESS_BONUS} damage. Perfect Guard and Charge Interrupt reward reading intent.</span></div>
       <div><strong>Survive phase two</strong><span>Every foe enrages below half HP. Shield expires each turn — guard the intent, interrupt charges, earn an S grade.</span></div>
     </div>

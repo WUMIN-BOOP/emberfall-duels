@@ -1,4 +1,4 @@
-// Warden weaknesses for Emberfall Duels v7: every one of the ten
+// Warden weaknesses for Emberfall Duels v8: every one of the twelve
 // foes is weak to one element. Damaging cards of that element deal
 // bonus damage — shown on the battle table and in the codex, so
 // drafting toward a weakness is a real route-planning decision.
@@ -14,6 +14,8 @@ export const WEAKNESSES = {
   oracle:    { element:'tide',  text:'Tides drown falling stars.' },
   serpent:   { element:'star',  text:'Moon-scales split under starlight.' },
   gargoyle:  { element:'tide',  text:'Stone drinks, then cracks.' },
+  chimera:   { element:'tide',  text:'Three throats, all thirsty.' },
+  wraith:    { element:'star',  text:'Moonlight shows its true shape.' },
   warden:    { element:'ember', text:'The lord of the briar fears fire.' },
 };
 

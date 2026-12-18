@@ -1,13 +1,13 @@
-// Pure engine for Emberfall Duels v7: climb the Thorn Tower.
+// Pure engine for Emberfall Duels v8: climb the Thorn Tower.
 // Pick a difficulty (Story / Standard / Nightmare), a Briar Rank
 // (ascension.js, ranks I–V) or the daily seeded climb (daily.js),
-// then a route on the branching 7-floor map — battles against ten
+// then a route on the branching 7-floor map — battles against twelve
 // different foes, each weak to one element (weakness.js), elites,
 // rest shrines (mend / hone / study / forge-upgrade / fuse two recipe
 // cards into a legendary fusion card, fusion.js), treasure vaults, a
 // peddler (cards, relic, mending, card removal) and whispering-door
-// events — draft from 60 cards, collect 20 relics, draft 16 boons,
-// fill the codex, unlock 16 achievements,
+// events — draft from 72 cards, collect 24 relics, draft 20 boons,
+// fill the codex, unlock 20 achievements,
 // and face the two-phase Thorn Warden on the moonlit roof. HP, deck,
 // upgrades, relics and gold carry along the route. Turns, telegraphed
 // intent, status effects and scaling element combos. No DOM here.
@@ -43,6 +43,8 @@ export const FOES = {
   oracle:    { name:'The Star Oracle',    title:'Reader of falling stars', hp:88, variant:'oracle',  power:3, cycle:'oracle' },
   serpent:   { name:'The Moon Serpent',   title:'Coil of the flooded stair', hp:90, variant:'serpent', power:4, cycle:'serpent' },
   gargoyle:  { name:'The Ember Gargoyle', title:'Stone sentinel of the perch', hp:96, variant:'gargoyle', power:5, cycle:'gargoyle' },
+  chimera:   { name:'The Ember Chimera',  title:'Three throats, one hunger', hp:84,  variant:'chimera',  power:4, cycle:'chimera' },
+  wraith:    { name:'The Moon Wraith',    title:'Gallery of the drowned moon', hp:80, variant:'wraith',  power:4, cycle:'wraith' },
   warden:    { name:'The Thorn Warden',   title:'Lord of the briar',     hp:112, variant:'warden',    power:5, cycle:'warden' },
 };
 export const ENEMIES = Object.values(FOES);
@@ -66,6 +68,10 @@ export const ACHIEVEMENTS = [
   { id:'briarAscendant', icon:'♛', name:'Briar Ascendant', text:'Win the climb at Briar Rank III or higher.' },
   { id:'perfectGuard', icon:'⛨', name:'Perfect Guard', text:'Block a whole intent with Shield 3 times in one climb.' },
   { id:'interrupt',    icon:'✦', name:'Interrupt',     text:'Deal 15+ damage while a foe charges to break its heavy strike.' },
+  { id:'relic6',       icon:'♛', name:'Hoard Keeper',  text:'Hold 6 relics at once.' },
+  { id:'boon6',        icon:'☾', name:'Moon Court',    text:'Draft 6 boons in one climb.' },
+  { id:'spectrumTurn', icon:'✧', name:'Full Spectrum', text:'Play all four elements in one turn.' },
+  { id:'sixDuels',     icon:'♜', name:'Wardenbane',    text:'Win 6 duels in one climb.' },
 ];
 
 export function unlock(state, id) {
@@ -189,6 +195,26 @@ const INTENT_CYCLES = {
     { kind:'attack', value:21, label:'Starfall Thorn 21' },
     { kind:'drain',  value:8,  label:'Sap Drain 8 — foe heals' },
   ],
+  chimera: [
+    { kind:'flurry', value:4,  label:'Triple Bite: 4 damage ×3' },
+    { kind:'nova',   value:11, label:'Ember Breath 11 — shatters half your Shield, +3 Burn' },
+    { kind:'guard',  value:14, label:'Scale Guard +14 Shield' },
+    { kind:'attack', value:14, label:'Lion Maw 14' },
+    { kind:'charge', value:22, label:'Charging: Triune Roar next turn' },
+    { kind:'attack', value:22, label:'Triune Roar 22' },
+    { kind:'drain',  value:8,  label:'Serpent Drain 8 — foe heals' },
+    { kind:'hex',    value:7,  label:'Goat Hex 7 + Burn' },
+  ],
+  wraith: [
+    { kind:'curse',  value:6,  label:'Moon Curse 6 — your next turn loses 1 Energy' },
+    { kind:'drain',  value:8,  label:'Tide Drain 8 — foe heals' },
+    { kind:'flurry', value:4,  label:'Pale Flurry: 4 damage ×3' },
+    { kind:'guard',  value:15, label:'Mist Ward +15 Shield' },
+    { kind:'attack', value:14, label:'Wraith Touch 14' },
+    { kind:'charge', value:21, label:'Charging: Drowned Moon next turn' },
+    { kind:'attack', value:21, label:'Drowned Moon 21' },
+    { kind:'hex',    value:7,  label:'Cold Hex 7 + Burn' },
+  ],
   // Phase two: the Warden stops fencing and starts gardening with fire.
   wardenEnraged: [
     { kind:'nova',   value:13, label:'Thorn Nova 13 — shatters half your Shield, +3 Burn' },
@@ -223,7 +249,7 @@ export function newGame(seed = Date.now() % 2147483647, difficulty = 'standard',
     screen:'title', seed, rng, rank, daily,
     dailyModifier: daily ? dailyModifier().id : null,
     dailyLabel: daily ? dailyLabel() : '',
-    fusions:0, weaknessHits:0, fusionPick:[], perfectGuards:0, interrupts:0, weakHitThisTurn:false, chargeDamage:0, interrupted:false, guardEnergy:0,
+    fusions:0, duelsWon:0, weaknessHits:0, fusionPick:[], perfectGuards:0, interrupts:0, weakHitThisTurn:false, chargeDamage:0, interrupted:false, guardEnergy:0,
     difficulty: DIFFICULTIES[difficulty] ? difficulty : 'standard',
     battle:0, battlesTotal:7, cleared:0,
     boons:[], boonChoices:[], seenFoes:[], firstDamageUsed:false,
@@ -287,12 +313,13 @@ export function setupBattle(state, node) {
   state.node = node;
   state.battle = node.floor - 1;
   state.turn = 1; state.maxEnergy = 3;
-  state.energy = 3 + (hasRelic(state, 'briarBoots') ? 1 : 0) + (hasBoon(state, 'vigor') ? 1 : 0);
+  state.energy = 3 + (hasRelic(state, 'briarBoots') ? 1 : 0) + (hasBoon(state, 'vigor') ? 1 : 0) + (hasRelic(state, 'dawnBell') ? 1 : 0);
   state.enemy = { name:def.name, title:`Floor ${node.floor} · ${def.title}`, variant:def.variant,
     foeId:node.foe, cycle:def.cycle, power, hp, maxHp:hp, shield:0, burn:0, poison:0, handSize:5 };
   state.player.shield = (hasRelic(state, 'tidePearl') ? 8 : 0)
     + (hasRelic(state, 'glacierHeart') ? 5 : 0) + (hasBoon(state, 'aegis') ? 6 : 0)
-    + (hasBoon(state, 'emberVeil') ? 10 : 0) + (hasRelic(state, 'moonDial') ? 4 : 0);
+    + (hasBoon(state, 'emberVeil') ? 10 : 0) + (hasRelic(state, 'moonDial') ? 4 : 0)
+    + (hasRelic(state, 'tideCrown') ? 12 : 0) + (hasBoon(state, 'thornGuard') ? 8 : 0);
   if (hasRelic(state, 'venomVial')) state.enemy.poison = 3;
   if (!state.seenFoes.includes(node.foe)) state.seenFoes.push(node.foe);
   state.player.burn = 0;
@@ -436,6 +463,7 @@ export function gainRelic(state, id) {
   if (id === 'wardenKey') state.player.strength += 1;
   if (id === 'ironBriar') { state.player.maxHp += 6; state.player.hp += 6; }
   if (state.relics.length >= 3) unlock(state, 'relic3');
+  if (state.relics.length >= 6) unlock(state, 'relic6');
   state.log.push(`Gained relic ${RELICS[id].name}.`);
 }
 
@@ -568,7 +596,11 @@ export function chooseBoon(state, index) {
   else if (id === 'mending') state.player.hp = Math.min(state.player.maxHp, state.player.hp + 12);
   else if (id === 'fortune') { state.gold += 45; if (state.gold >= 150) unlock(state, 'rich'); }
   else if (id === 'deepRoots') { state.player.maxHp += 10; state.player.hp += 10; }
+  else if (id === 'emberMight') state.player.strength += 1;
+  else if (id === 'tideMending') { state.player.maxHp += 8; state.player.hp += 8; }
+  else if (id === 'starFortune') { state.gold += 60; if (state.gold >= 150) unlock(state, 'rich'); }
   if (state.boons.length >= 3) unlock(state, 'boon3');
+  if (state.boons.length >= 6) unlock(state, 'boon6');
   state.boonChoices = [];
   state.log.push(`Drafted boon ${BOONS[id].name}.`);
   backToMap(state, `${BOONS[id].name} is yours — ${BOONS[id].text} Choose your next route up.`);
@@ -609,6 +641,11 @@ function checkEnd(state) {
     if (hasBoon(state, 'secondDawn')) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
     }
+    if (hasRelic(state, 'thornHeart')) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 6);
+    }
+    state.duelsWon = (state.duelsWon || 0) + 1;
+    if (state.duelsWon >= 6) unlock(state, 'sixDuels');
     unlock(state, 'firstBlood');
     if (node && node.type === 'elite') unlock(state, 'eliteSlayer');
     if (state.gold >= 150) unlock(state, 'rich');
@@ -821,6 +858,7 @@ export function playCard(state, index) {
   if (weakBonus) event += ` Weakness hit +${weakBonus}!`;
   if (comboBonus) event += ` Element combo +${comboBonus}!`;
   if (!state.elementsThisTurn.includes(card.element)) state.elementsThisTurn.push(card.element);
+  if (state.elementsThisTurn.length >= 4) unlock(state, 'spectrumTurn');
   state.prevPlayed = state.lastPlayed;
   state.lastPlayed = id;
   state.lastElement = card.element;

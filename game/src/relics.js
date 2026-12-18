@@ -1,4 +1,4 @@
-// Relics for Emberfall Duels v6: twenty original passive treasures found
+// Relics for Emberfall Duels v8: twenty-four original passive treasures found
 // in tower vaults, won from elites, or bought from the peddler.
 // Every effect is wired into the engine — the icon bar on the battle
 // table is a real build, not decoration.
@@ -44,6 +44,14 @@ export const RELICS = {
     text:'Gain +1 Energy on every third turn of a duel.' },
   starAnvil: { id:'starAnvil', icon:'✧', name:'Star Anvil',
     text:'Cards you fuse at shrines arrive forge-upgraded +1.' },
+  dawnBell: { id:'dawnBell', icon:'☀', name:'Dawn Bell',
+    text:'Gain +1 Energy on the first turn of each duel.' },
+  tideCrown: { id:'tideCrown', icon:'♛', name:'Tide Crown',
+    text:'Start every duel with +12 Shield.' },
+  thornHeart: { id:'thornHeart', icon:'♥', name:'Thorn Heart',
+    text:'Heal 6 HP after every duel you win.' },
+  starLedger: { id:'starLedger', icon:'✦', name:'Star Ledger',
+    text:'Duels pay +15 gold.' },
 };
 
 export const RELIC_POOL = Object.keys(RELICS);

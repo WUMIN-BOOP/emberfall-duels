@@ -246,9 +246,9 @@ function shotScene(name) {
     setupBattle(state, nodeById('k'));
     state.screen = 'battle';
     state.cleared = 6;
-    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil'];
-    state.boons = ['chains', 'aegis', 'might', 'radiance'];
-    state.seenFoes = ['sprite', 'hexweaver', 'duelist', 'oracle', 'serpent', 'gargoyle', 'warden'];
+    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil', 'dawnBell', 'tideCrown'];
+    state.boons = ['chains', 'aegis', 'might', 'radiance', 'thornGuard'];
+    state.seenFoes = ['sprite', 'hexweaver', 'duelist', 'oracle', 'serpent', 'gargoyle', 'chimera', 'wraith', 'warden'];
     state.gold = 86;
     state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'prismFall', 'aegisWave'];
     state.drafted = ['wildfire', 'eclipse', 'prismFall', 'aegisWave'];
@@ -300,12 +300,12 @@ function shotScene(name) {
     state.screen = 'win'; state.cleared = 7;
     state.difficulty = 'nightmare';
     state.rank = 5; state.fusions = 2; state.weaknessHits = 9; state.perfectGuards = 4; state.interrupts = 2;
-    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil'];
-    state.boons = ['chains', 'aegis', 'might', 'fortune', 'radiance'];
+    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil', 'thornHeart', 'starLedger'];
+    state.boons = ['chains', 'aegis', 'might', 'fortune', 'radiance', 'emberMight'];
     state.gold = 86;
     state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'prismFall'];
     state.upgraded = { prismFall: 1, sparkSlash: 1 };
-    state.achievements = ['firstBlood', 'combo4', 'eliteSlayer', 'relic3', 'boon3', 'firstFusion', 'weakPoint', 'briarAscendant', 'towerClimber'];
+    state.achievements = ['firstBlood', 'combo4', 'eliteSlayer', 'relic3', 'boon3', 'firstFusion', 'weakPoint', 'briarAscendant', 'towerClimber', 'relic6', 'spectrumTurn', 'sixDuels'];
     state.turn = 7; state.played = 47; state.damageDealt = 286; state.maxCombo = 3;
     state.player.hp = 14; state.enemy.hp = 0;
     state.message = 'Worldseed blooms for 39 with combo, Strength and weakness. Nightmare, Rank V — the ember is yours.';

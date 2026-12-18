@@ -1,6 +1,6 @@
-// Card definitions for Emberfall Duels v6. Four elements, told apart by
+// Card definitions for Emberfall Duels v8. Four elements, told apart by
 // colour, shape and painted SVG art: Ember, Tide, Thorn and Star.
-// 60 unique cards: a 24-card starting deck, a 42-card reward pool
+// 72 unique cards: a 24-card starting deck, a 54-card reward pool
 // drafted while climbing the Thorn Tower (map, relics, shop, events),
 // and 6 legendary fusion cards forged at shrines from recipe pairs
 // (see fusion.js) that can be obtained no other way.
@@ -132,6 +132,31 @@ export const CARDS = {
     text:'Deal 11 damage. Foe next attack deals 5 less.', flavor:'The stars have ruled. The thorns obey.' },
   cometHeart: { id:'cometHeart', name:'Comet Heart', element:'star', cost:1, value:8, kind:'guardDraw', rarity:'Rare', art:'cometheart',
     text:'Gain 8 Shield. Draw 1 card.', flavor:'It burns, it shields, it hurries.' },
+  // --- v8 tower-pool cards: the final climb's new drafts
+  solarFlare: { id:'solarFlare', name:'Solar Flare', element:'ember', cost:2, value:14, kind:'damage', rarity:'Rare', art:'solarflare',
+    text:'Deal 14 damage.', flavor:'The tower blinks first.' },
+  ashPhoenix: { id:'ashPhoenix', name:'Ash Phoenix', element:'ember', cost:3, value:8, kind:'phoenix', rarity:'Epic', art:'ashphoenix',
+    text:'Heal 8 HP, gain 1 Energy, draw 1 card.', flavor:'It returns carrying dawn.' },
+  cinderStep: { id:'cinderStep', name:'Cinder Step', element:'ember', cost:1, value:9, kind:'guardDraw', rarity:'Rare', art:'cinderstep',
+    text:'Gain 9 Shield. Draw 1 card.', flavor:'Footprints that guard their maker.' },
+  tidalPrison: { id:'tidalPrison', name:'Tidal Prison', element:'tide', cost:2, value:12, kind:'frost', rarity:'Rare', art:'tidalprison',
+    text:'Deal 12 damage. Foe next attack deals 5 less.', flavor:'Bars made of drowning light.' },
+  moonTide: { id:'moonTide', name:'Moon Tide', element:'tide', cost:2, value:12, kind:'heal', rarity:'Epic', art:'moontide',
+    text:'Heal 12 HP and gain 5 Shield.', flavor:'The moon pulls wounds closed.' },
+  deepAegis: { id:'deepAegis', name:'Deep Aegis', element:'tide', cost:2, value:14, kind:'guard', rarity:'Rare', art:'deepaegis',
+    text:'Gain 14 Shield.', flavor:'Pressure, persuaded to protect.' },
+  rootCrown: { id:'rootCrown', name:'Root Crown', element:'thorn', cost:2, value:2, kind:'power', rarity:'Epic', art:'rootcrown',
+    text:'Gain 2 Strength. Your damage cards deal +2.', flavor:'Authority grows underground first.' },
+  venomRain: { id:'venomRain', name:'Venom Rain', element:'thorn', cost:2, value:3, kind:'multi', rarity:'Rare', art:'venomrain',
+    text:'Deal 3 damage 3 times.', flavor:'Every drop knows a vein.' },
+  thornMirror: { id:'thornMirror', name:'Thorn Mirror', element:'thorn', cost:2, value:6, kind:'shieldStrike', rarity:'Rare', art:'thornmirror',
+    text:'Deal damage equal to your Shield + 6.', flavor:'It reflects, then it bites.' },
+  astralBlade: { id:'astralBlade', name:'Astral Blade', element:'star', cost:2, value:15, kind:'damage', rarity:'Rare', art:'astralblade',
+    text:'Deal 15 damage.', flavor:'Sharpened on a constellation.' },
+  eclipseWard: { id:'eclipseWard', name:'Eclipse Ward', element:'star', cost:2, value:10, kind:'guardDraw', rarity:'Rare', art:'eclipseward',
+    text:'Gain 10 Shield. Draw 1 card.', flavor:'Darkness, standing guard.' },
+  novaHeart: { id:'novaHeart', name:'Nova Heart', element:'star', cost:2, value:7, kind:'phoenix', rarity:'Epic', art:'novaheart',
+    text:'Heal 7 HP, gain 1 Energy, draw 1 card.', flavor:'A small star that refuses to die.' },
   // --- v6 fusion legends: shrine-fused from recipe pairs only
   umbralCrown: { id:'umbralCrown', name:'Umbral Crown', element:'star', cost:3, value:26, kind:'exhaust', rarity:'Epic', art:'umbralcrown',
     text:'Deal 26 damage. Exhaust — gone for this duel. Fusion legend.', flavor:'Wildfire, crowned by an eclipse.' },
@@ -156,6 +181,8 @@ export const REWARD_POOL = [
   'riptideWard','abyssalDraw','glacialArmor','thornAegis','venomFangs','rootbound',
   'stranglingVines','seedOfRuin','prismFall','gravityWell','supernova','constellation',
   'pyreWaltz','undertow','briarTempest','moonroot','astralEdict','cometHeart',
+  'solarFlare','ashPhoenix','cinderStep','tidalPrison','moonTide','deepAegis',
+  'rootCrown','venomRain','thornMirror','astralBlade','eclipseWard','novaHeart',
 ];
 
 // The 24-card duelling deck the player shuffles each run.

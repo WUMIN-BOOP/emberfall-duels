@@ -1,5 +1,5 @@
 // Rewards, rest shrines, the peddler's shop and whispering-door
-// events for Emberfall Duels v6. Winning a duel pays gold and offers
+// events for Emberfall Duels v8. Winning a duel pays gold and offers
 // a 1-of-3 card draft (skippable); vaults and elites offer relics;
 // shrines mend, hone, study or forge-upgrade a card; the peddler
 // sells cards, a relic, mending and card removal; events trade a
@@ -11,7 +11,8 @@ import { RELICS, rollRelicChoices } from './relics.js';
 export function goldForWin(state, nodeType) {
   const base = nodeType === 'elite' ? 60 : nodeType === 'boss' ? 0 : 38;
   return base + (base && state.relics.includes('gildedSeed') ? 20 : 0)
-    + (base && (state.boons || []).includes('fortune') ? 10 : 0);
+    + (base && (state.boons || []).includes('fortune') ? 10 : 0)
+    + (base && state.relics.includes('starLedger') ? 15 : 0);
 }
 
 export function rollDraft(state, shuffleFn) {

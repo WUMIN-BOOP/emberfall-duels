@@ -1,5 +1,5 @@
-// The Thorn Tower map for Emberfall Duels v6: a branching climb.
-// Seven floors, twenty-one nodes — battles against ten different foes,
+// The Thorn Tower map for Emberfall Duels v8: a branching climb.
+// Seven floors, twenty-two nodes — battles against twelve different foes,
 // elites, rest shrines, treasure vaults, a peddler's shop and a
 // whispering event door — ending at the Thorn Warden on the moonlit
 // roof. The player picks a route; HP, deck, relics and gold carry
@@ -33,8 +33,9 @@ export const MAP_NODES = [
   { id:'o', floor:5, type:'rest',     x:38, y:38, name:'Star Shrine' },
   { id:'p', floor:5, type:'event',    x:62, y:38, name:'Second Whispering Door' },
   { id:'u', floor:5, type:'battle',   x:85, y:38, name:'Serpent\'s Coil',       foe:'serpent' },
-  { id:'q', floor:6, type:'elite',    x:16, y:24, name:'Warden\'s Antechamber', foe:'knight' },
-  { id:'r', floor:6, type:'treasure', x:38, y:24, name:'Ember Vault' },
+  { id:'q', floor:6, type:'elite',    x:16, y:24, name:'Chimera\'s Roost', foe:'chimera' },
+  { id:'r', floor:6, type:'elite',    x:38, y:24, name:'Wraith\'s Gallery', foe:'wraith' },
+  { id:'w', floor:6, type:'treasure', x:50, y:24, name:'Ember Vault' },
   { id:'s', floor:6, type:'rest',     x:62, y:24, name:'Last Hearth' },
   { id:'v', floor:6, type:'elite',    x:85, y:24, name:'Gargoyle Perch',        foe:'gargoyle' },
   { id:'k', floor:7, type:'boss',     x:50, y:9,  name:'Moonlit Roof',      foe:'warden' },
@@ -45,8 +46,8 @@ export const MAP_EDGES = {
   b:['e','f'], c:['e','f','g'], d:['f','g','m'],
   e:['h','i'], f:['h','i','l'], g:['i','l','j'], m:['l','j'],
   h:['n','o'], i:['n','o','p'], l:['o','p','u'], j:['p','u'],
-  n:['q','r'], o:['q','r','s'], p:['r','s','v'], u:['s','v'],
-  q:['k'], r:['k'], s:['k'], v:['k'], k:[],
+  n:['q','r','w'], o:['q','r','w','s'], p:['r','w','s','v'], u:['w','s','v'],
+  q:['k'], r:['k'], w:['k'], s:['k'], v:['k'], k:[],
 };
 
 export function nodeById(id) { return MAP_NODES.find(n => n.id === id); }
