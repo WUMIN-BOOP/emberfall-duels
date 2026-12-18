@@ -89,19 +89,21 @@ function embers(n = 26) {
 
 export function relicBar(state) {
   if (!state.relics || !state.relics.length) return '';
-  return `<div class="relic-bar" aria-label="Your relics">${state.relics.map(id => {
+  // One readable row: name the first few relics, count the rest
+  // (full names stay in the chip tooltip and the codex).
+  const shown = state.relics.slice(0, 4);
+  const hidden = state.relics.slice(4);
+  const boons = state.boons || [];
+  return `<div class="relic-bar" aria-label="Your relics">${shown.map(id => {
     const r = RELICS[id];
     return `<span class="relic-chip" title="${esc(r.name)} — ${esc(r.text)}"><i>${r.icon}</i>${esc(r.name)}</span>`;
-  }).join('')}${(state.boons || []).map(id => {
-    const b = BOONS[id];
-    return b ? `<span class="relic-chip boon-chip" title="${esc(b.name)} — ${esc(b.text)}"><i>${b.icon}</i>${esc(b.name.replace('Boon of ', '').replace('Boon of the ', ''))}</span>` : '';
-  }).join('')}<span class="gold-chip" title="Gold">◎ ${state.gold} gold</span>
+  }).join('')}${hidden.length ? `<span class="relic-chip more-chip" title="${esc(hidden.map(id => RELICS[id].name).join(' · '))}">+${hidden.length} relics</span>` : ''}${boons.length ? `<span class="relic-chip boon-chip" title="${esc(boons.map(id => BOONS[id] ? BOONS[id].name : id).join(' · '))}">✧ ${boons.length} boons</span>` : ''}<span class="gold-chip" title="Gold">◎ ${state.gold} gold</span>
   <span class="util-bar">
-    <button class="ghost util" data-action="deck" title="View your deck (D)">▦ Deck ${state.runDeck.length} (D)</button>
-    <button class="ghost util" data-action="achievements" title="Achievements (A)">★ ${state.achievements.length}/${ACHIEVEMENTS.length} (A)</button>
-    <button class="ghost util" data-action="codex" title="Codex collection (C)">▦ Codex (C)</button>
-    <button class="ghost util" data-action="help" title="How to play (H)">? Help (H)</button>
-    <button class="ghost util" data-action="music" title="Toggle music (M)">${state.musicOn ? '♪ Music on' : '♪ Music (M)'}</button>
+    <button class="ghost util" data-action="deck" title="View your deck (D)">▦ Deck ${state.runDeck.length}</button>
+    <button class="ghost util" data-action="achievements" title="Achievements (A)">★ ${state.achievements.length}/${ACHIEVEMENTS.length}</button>
+    <button class="ghost util" data-action="codex" title="Codex collection (C)">▦ Codex</button>
+    <button class="ghost util" data-action="help" title="How to play (H)">? Help</button>
+    <button class="ghost util" data-action="music" title="Toggle music (M)">${state.musicOn ? '♪ Music on' : '♪ Music'}</button>
   </span></div>`;
 }
 
@@ -194,8 +196,8 @@ export function renderTitle(state) {
       your deck, collect 24 relics, draft 20 boons, exploit warden weaknesses — and take the ember from the Thorn Warden.</p>
     <div class="feature-badges" aria-label="Game features">
       <span>72 CARDS</span><span>12 WARDENS</span><span>24 RELICS</span><span>20 BOONS</span>
-      <span>7 FLOORS · 22 NODES</span><span>20 ACHIEVEMENTS</span><span>6 FUSIONS</span>
-      <span>WEAKNESSES</span><span>PHASE TWO ×12</span><span>S/A/B GRADES</span><span>BRIAR RANKS I–V</span><span>DAILY SEED</span>
+      <span>7 FLOORS · 22 NODES</span><span>6 FUSIONS</span>
+      <span>WEAKNESSES · PHASE TWO</span><span>DAILY SEED · BRIAR I–V</span>
     </div>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
