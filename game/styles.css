@@ -350,3 +350,25 @@ body.shot .end-fighter, body.shot .combo-pill, body.shot .intent.danger, body.sh
 
 .boon-chip { border-color: rgba(199,146,255,.65); color: #e6ccff; }
 .boon-choice { border-color: rgba(199,146,255,.55); }
+
+/* ---------- v6 ranks, daily seed, weakness, fusion ---------- */
+.rank-row { display:flex; gap:7px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.rank-label { letter-spacing:.18em; font-size:13px; color:var(--gold); font-weight:bold; }
+.rank { font-family:inherit; cursor:pointer; min-width:44px; padding:6px 10px; border-radius:999px;
+  background:var(--panel); border:2px solid var(--line); color:var(--ink); font-weight:bold; font-size:15px; }
+.rank:hover { border-color:#ffd27a; }
+.rank.selected { border-color:#ffd27a; color:#3a1c04;
+  background:linear-gradient(180deg,#ffe9a8,#ffb347); box-shadow:0 0 18px rgba(255,179,71,.6); }
+.rank-blurb { font-size:13px; color:var(--muted); }
+.start-row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+.daily-btn { background:linear-gradient(180deg,#e6ccff,#c792ff 55%,#7a3fd1); border-color:#e6ccff; color:#241452;
+  box-shadow:0 6px 0 #341263,0 14px 30px rgba(0,0,0,.55),0 0 26px rgba(199,146,255,.5); }
+.weakness-pill { margin-top:6px; display:inline-block; background:linear-gradient(180deg,rgba(122,84,8,.85),rgba(61,47,8,.9));
+  border:1.5px solid #ffd27a; color:#ffe9a8; border-radius:999px; padding:4px 14px; font-size:14px; font-weight:bold;
+  box-shadow:0 0 16px rgba(255,210,122,.45); }
+.fusion-recipes { max-width:980px; text-align:center; color:#e6ccff; font-size:14.5px; line-height:1.5; margin:0; }
+.picker-cell.picked .card { border-color:#ffd27a; box-shadow:0 0 0 3px #ffd27a,0 0 30px rgba(255,210,122,.8); }
+.title-screen h1 { font-size:58px; }
+.title-screen .showcase .card { width:142px; height:200px; }
+.end-stats { grid-template-columns:repeat(6,132px); }
+@media (max-width:900px){ .end-stats{grid-template-columns:repeat(2,158px)} .rank-blurb{display:none} }
