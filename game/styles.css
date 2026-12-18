@@ -372,3 +372,20 @@ body.shot .end-fighter, body.shot .combo-pill, body.shot .intent.danger, body.sh
 .title-screen .showcase .card { width:142px; height:200px; }
 .end-stats { grid-template-columns:repeat(6,132px); }
 @media (max-width:900px){ .end-stats{grid-template-columns:repeat(2,158px)} .rank-blurb{display:none} }
+
+/* v7: tutorial hint bar, run grade, rarity holo sweep */
+.hint-bar{margin:4px auto 0;max-width:1060px;text-align:center;font-size:13px;font-weight:700;
+ color:#ffe9a8;background:rgba(20,12,40,.72);border:1px solid rgba(255,210,110,.55);
+ border-radius:999px;padding:5px 16px;box-shadow:0 0 14px rgba(255,190,80,.25)}
+.grade-badge{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;
+ font-size:40px;vertical-align:middle;color:#1a0f2e;background:radial-gradient(circle at 35% 30%,#fff6c9,#ffd34d 55%,#e08a00);
+ box-shadow:0 0 26px rgba(255,205,70,.8);border:3px solid #fff2b0}
+.grade-A{background:radial-gradient(circle at 35% 30%,#eafff2,#7fe0a8 55%,#1d9e62)}
+.grade-B{background:radial-gradient(circle at 35% 30%,#eaf4ff,#8fc3ff 55%,#2b6fd6);color:#fff}
+.grade-C{background:radial-gradient(circle at 35% 30%,#f2f2f2,#c9c9c9 55%,#7a7a7a)}
+.grade-label{position:relative;z-index:3;text-align:center;font-weight:800;color:#ffe9a8;margin:2px 0 8px;text-shadow:0 2px 8px #000,0 0 4px #000}
+.card.rarity-epic{position:relative;overflow:hidden}
+.card.rarity-epic::after{content:"";position:absolute;inset:-40%;
+ background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.35) 50%,transparent 58%);
+ animation:holoSweep 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes holoSweep{0%{transform:translateX(-55%)}55%,100%{transform:translateX(55%)}}
