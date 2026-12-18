@@ -10,7 +10,7 @@ difficulty, a Briar Rank (I–V) or the daily seeded climb, choose a
 route on a branching map, fight telegraphed duels against ten
 different wardens (each weak to one element), draft / forge / fuse /
 thin your deck, collect 20 relics, draft 16 boons, gamble at
-whispering doors, fill the codex, unlock 14 achievements, and take
+whispering doors, fill the codex, unlock 16 achievements, and take
 the ember from the Thorn Warden.
 
 ## The climb (systems)
@@ -36,12 +36,22 @@ the ember from the Thorn Warden.
   the Ember Gargoyle (stone guard, Ember Novas) and the Thorn Warden,
   whose phase two adds Thorn Novas that shatter half your Shield.
   Every warden is **weak to one element**: damaging cards of that
-  element deal +4 bonus damage (more with the Solar Sigil relic or
-  Boon of Radiance), shown on the battle table and in the codex.
-- **Duels** — 5-card hands, 3–4 Energy, readable enemy intent every
-  turn, Burn / Poison / Weaken / Curse / Strength, damage floaters and
-  hit-shake animation, and scaling element combos (+2, +4, +6…)
-  across four elements told apart by colour, shape and painted art.
+  element deal bonus damage — **+6 on the first weakness hit each
+  turn**, +2 after (more with the Solar Sigil relic or Boon of
+  Radiance), shown on the battle table and in the codex. **Every
+  foe enters phase two below half HP** (enraged, +1 power).
+- **Duels that reward reading intent** — 5-card hands, 3–4 Energy,
+  readable enemy intent every turn, Burn / Poison / Weaken / Curse /
+  Strength, damage floaters, hit-shake, scaling element combos
+  (+2, +4, +6…) and a contextual **hint bar**. **Shield expires at
+  turn end**, so guard on the intent turn: fully blocking earns
+  **Perfect Guard** (+1 Energy next turn), taking a heavy unblocked
+  hit leaves you **Exposed** (foe +1 power), and dealing 15+ damage
+  while a foe charges **Interrupts** its heavy strike (halved).
+  Every run ends with an **S / A / B / C grade** (`game/src/grade.js`)
+  from score, HP left and skill play. Headless balance sim (400 full
+  climbs per strategy): intent-reading greedy play wins ~61%, random
+  play ~33%, idle 0%.
 - **60 unique cards** (`game/src/cards.js`) — a 24-card starting deck,
   a 42-card draft pool and 6 legendary **fusion cards**: damage,
   multi-hit, guard, draw, heal, Burn, Poison, weaken, freeze, energy,
