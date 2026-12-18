@@ -7,10 +7,10 @@
 An original, complete roguelite card game that runs offline in a
 desktop browser from static files: **climb the Thorn Tower** — pick a
 difficulty, a Briar Rank (I–V) or the daily seeded climb, choose a
-route on a branching map, fight telegraphed duels against ten
+route on a branching map, fight telegraphed duels against twelve
 different wardens (each weak to one element), draft / forge / fuse /
-thin your deck, collect 20 relics, draft 16 boons, gamble at
-whispering doors, fill the codex, unlock 16 achievements, and take
+thin your deck, collect 24 relics, draft 20 boons, gamble at
+whispering doors, fill the codex, unlock 20 achievements, and take
 the ember from the Thorn Warden.
 
 ## The climb (systems)
@@ -23,17 +23,19 @@ the ember from the Thorn Warden.
   everyone the same seed each calendar day plus one rotating modifier
   (Ember Dawn, Moonlit Purse, Thorn Harvest, Starfall Gift, Glass
   Tower, Tide Blessing).
-- **Branching tower map** (`game/src/map.js`) — 7 floors, 21 nodes:
+- **Branching tower map** (`game/src/map.js`) — 7 floors, 22 nodes:
   battles ⚔, elites ♞, rest shrines ☾, treasure vaults ✦, a
   peddler's shop ◎, a whispering-door event ?, and the boss ♜ on the
   moonlit roof. Route choice is risk management: elites and vaults
   pay, shrines keep you alive.
-- **Ten wardens, ten fights, ten weaknesses** (`game/src/engine.js`,
+- **Twelve wardens, twelve fights, twelve weaknesses** (`game/src/engine.js`,
   `game/src/weakness.js`) — the Briar Sprite, Ash Acolyte (summons
   imps), Briar Revenant, Thorn Knight, Hex Weaver (curses away your
   Energy), Mirror Duelist (three-hit flurries), the Star Oracle (star
   curses, Falling Star), the Moon Serpent (coil flurries, moon drain),
-  the Ember Gargoyle (stone guard, Ember Novas) and the Thorn Warden,
+  the Ember Gargoyle (stone guard, Ember Novas), the Ember Chimera
+  (triple bite, Ember breath), the Moon Wraith (moon curses, tide
+  drain) and the Thorn Warden,
   whose phase two adds Thorn Novas that shatter half your Shield.
   Every warden is **weak to one element**: damaging cards of that
   element deal bonus damage — **+6 on the first weakness hit each
@@ -52,8 +54,8 @@ the ember from the Thorn Warden.
   from score, HP left and skill play. Headless balance sim (400 full
   climbs per strategy): intent-reading greedy play wins ~61%, random
   play ~33%, idle 0%.
-- **60 unique cards** (`game/src/cards.js`) — a 24-card starting deck,
-  a 42-card draft pool and 6 legendary **fusion cards**: damage,
+- **72 unique cards** (`game/src/cards.js`) — a 24-card starting deck,
+  a 54-card draft pool and 6 legendary **fusion cards**: damage,
   multi-hit, guard, draw, heal, Burn, Poison, weaken, freeze, energy,
   Strength, phoenix tricks and six mechanics — **Echo** (repeat your
   last card), **Exhaust** (huge, then gone for the duel), **Retain**
@@ -77,14 +79,14 @@ the ember from the Thorn Warden.
   whispering-door **events** trade blood, gold or HP for relics,
   drafts and strength.
 - **Relics, boons, codex & achievements** (`game/src/relics.js`,
-  `game/src/boons.js`, `game/src/codex.js`) — 20 original passive
+  `game/src/boons.js`, `game/src/codex.js`) — 24 original passive
   treasures (Ember Charm, Thorn Idol, Ash Crown, Phoenix Feather,
   Glacier Heart, Venom Vial, Comet Quill, Solar Sigil, Moon Dial,
   Tide Hourglass, Star Anvil…) with real engine effects in the
-  battle-table icon bar; a **boon draft** (1 of 3 from 16 moonlit
+  battle-table icon bar; a **boon draft** (1 of 3 from 20 moonlit
   blessings) after every card draft; a **codex** collection screen
-  (C) tracking 60 cards / 10 wardens (with weaknesses) / 20 relics /
-  16 boons; plus 16 run achievements (first blood, ×4 combo, elite
+  (C) tracking 72 cards / 12 wardens (with weaknesses) / 24 relics /
+  20 boons; plus 20 run achievements (first blood, ×4 combo, elite
   slayer, flawless duel, fusion smith, weak point, daily ember, briar
   ascendant…) worth +120 score each.
 
@@ -110,16 +112,16 @@ the ember from the Thorn Warden.
 
 - `game/index.html` — the page; loads only files under `game/`.
 - `game/styles.css` — tower map, arena, cards, relic bar, screens.
-- `game/src/map.js` — Thorn Tower graph: 7 floors, 21 nodes, routes.
-- `game/src/relics.js` — 20 relics and their passive effects.
-- `game/src/boons.js` — 16 draftable boon blessings.
+- `game/src/map.js` — Thorn Tower graph: 7 floors, 22 nodes, routes.
+- `game/src/relics.js` — 24 relics and their passive effects.
+- `game/src/boons.js` — 20 draftable boon blessings.
 - `game/src/codex.js` — collection progress: cards, wardens, relics, boons.
 - `game/src/ascension.js` — Briar Rank ladder I–V: foe scaling, score.
 - `game/src/daily.js` — daily seeded climb: date seed + rotating modifier.
 - `game/src/weakness.js` — each warden's elemental weakness and bonus.
 - `game/src/fusion.js` — 6 shrine fusion recipes and legendary results.
 - `game/src/rewards.js` — drafts, shrines, peddler stock, events, gold.
-- `game/src/cards.js` — 60 cards, four elements, deck recipe.
+- `game/src/cards.js` — 72 cards, four elements, deck recipe.
 - `game/src/engine.js` — pure rules: difficulty, ranks, daily seed,
   route, turns, foe intent cycles, weaknesses, card mechanics, forge,
   fusion, events, achievements.
