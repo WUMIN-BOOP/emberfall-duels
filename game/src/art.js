@@ -256,11 +256,11 @@ export function cardArt(card) {
 // Thorn Warden (hooded lord, antler thorns, ember eyes).
 export function wardenArt(enraged, variant = 'warden') {
   const eye = enraged ? '#ff3b1f' : variant === 'sprite' ? '#a7f3a0' : variant === 'knight' || variant === 'duelist' ? '#9fdcff'
-    : variant === 'acolyte' ? '#ffd27a' : variant === 'hexweaver' ? '#e6ccff' : '#ffb347';
+    : variant === 'acolyte' ? '#ffd27a' : variant === 'hexweaver' || variant === 'oracle' ? '#e6ccff' : '#ffb347';
   const cloak = variant === 'sprite' ? '#1d6a3e' : variant === 'knight' ? '#1c4636' : variant === 'acolyte' ? '#5c2a10'
-    : variant === 'hexweaver' ? '#341263' : variant === 'duelist' ? '#16324a' : '#123524';
+    : variant === 'hexweaver' ? '#341263' : variant === 'duelist' ? '#16324a' : variant === 'oracle' ? '#241452' : '#123524';
   const inner = variant === 'sprite' ? '#0f3d22' : variant === 'knight' ? '#10291d' : variant === 'acolyte' ? '#33180a'
-    : variant === 'hexweaver' ? '#1e0a3d' : variant === 'duelist' ? '#0c1e2e' : '#0a2417';
+    : variant === 'hexweaver' ? '#1e0a3d' : variant === 'duelist' ? '#0c1e2e' : variant === 'oracle' ? '#150a33' : '#0a2417';
   const scale = variant === 'sprite' ? 'transform="translate(110 118) scale(.8) translate(-110 -118)"' : '';
   const plume = variant === 'knight'
     ? '<path d="M110 44 C96 18 74 8 52 14 C74 24 90 38 100 56Z" fill="#39c2ff" opacity=".9"/><path d="M110 44 C124 18 146 8 168 14 C146 24 130 38 120 56Z" fill="#1288c9" opacity=".9"/>' : '';
@@ -272,6 +272,9 @@ export function wardenArt(enraged, variant = 'warden') {
     ? '<g stroke="#c792ff" stroke-width="2.5" opacity=".75" fill="none"><path d="M110 104 L16 16 M110 104 L204 16 M110 104 L8 104 M110 104 L212 104 M110 104 L40 196 M110 104 L180 196"/><circle cx="110" cy="104" r="52"/><circle cx="110" cy="104" r="84"/></g>'
     : variant === 'duelist'
     ? '<ellipse cx="110" cy="100" rx="88" ry="96" fill="#bdeaff" opacity=".16"/><ellipse cx="110" cy="100" rx="88" ry="96" fill="none" stroke="#9fdcff" stroke-width="4" opacity=".8"/><path d="M52 34 L96 86 M168 34 L124 86" stroke="#eaf7ff" stroke-width="3" opacity=".65"/>'
+    : variant === 'oracle'
+    ? '<circle cx="110" cy="86" r="78" fill="none" stroke="#c792ff" stroke-width="3" opacity=".8"/><circle cx="110" cy="86" r="94" fill="none" stroke="#ffd27a" stroke-width="2" opacity=".55"/>'
+      + [[110,8],[188,86],[110,164],[32,86],[165,31],[55,141]].map(([x,y])=>'<path d="M'+x+' '+(y-11)+' l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z" fill="#fff3d6"/>').join('')
     : '';
   return `<svg class="portrait-svg" viewBox="0 0 220 220" aria-hidden="true">
     <defs><radialGradient id="wglow" cx=".5" cy=".42" r=".55">

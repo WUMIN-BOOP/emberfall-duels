@@ -7,6 +7,9 @@ import { CARDS, ELEMENTS } from './cards.js';
 import { score, DIFFICULTIES, ACHIEVEMENTS, effValue } from './engine.js';
 import { MAP_NODES, MAP_EDGES, NODE_TYPES, nodeById } from './map.js';
 import { RELICS } from './relics.js';
+import { BOONS } from './boons.js';
+import { codexProgress, codexSummary, CODEX_TOTALS } from './codex.js';
+import { FOES } from './engine.js';
 import { REST_CHOICES } from './rewards.js';
 import { cardArt, wardenArt, duelistArt, arenaArt } from './art.js';
 
@@ -85,10 +88,14 @@ export function relicBar(state) {
   return `<div class="relic-bar" aria-label="Your relics">${state.relics.map(id => {
     const r = RELICS[id];
     return `<span class="relic-chip" title="${esc(r.name)} — ${esc(r.text)}"><i>${r.icon}</i>${esc(r.name)}</span>`;
+  }).join('')}${(state.boons || []).map(id => {
+    const b = BOONS[id];
+    return b ? `<span class="relic-chip boon-chip" title="${esc(b.name)} — ${esc(b.text)}"><i>${b.icon}</i>${esc(b.name.replace('Boon of ', '').replace('Boon of the ', ''))}</span>` : '';
   }).join('')}<span class="gold-chip" title="Gold">◎ ${state.gold} gold</span>
   <span class="util-bar">
     <button class="ghost util" data-action="deck" title="View your deck (D)">▦ Deck ${state.runDeck.length} (D)</button>
     <button class="ghost util" data-action="achievements" title="Achievements (A)">★ ${state.achievements.length}/${ACHIEVEMENTS.length} (A)</button>
+    <button class="ghost util" data-action="codex" title="Codex collection (C)">▦ Codex (C)</button>
     <button class="ghost util" data-action="help" title="How to play (H)">? Help (H)</button>
     <button class="ghost util" data-action="music" title="Toggle music (M)">${state.musicOn ? '♪ Music on' : '♪ Music (M)'}</button>
   </span></div>`;
@@ -120,6 +127,18 @@ export function renderOverlay(state) {
         const got = state.achievements.includes(a.id);
         return `<div class="ach-card ${got ? 'got' : 'locked'}"><span class="ach-icon">${got ? a.icon : '?'}</span><strong>${esc(a.name)}</strong><span>${esc(a.text)}</span></div>`;
       }).join('')}</div>`;
+  } else if (state.overlay === 'codex') {
+    const prog = codexProgress(state);
+    const cardNames = prog.cards.map(id => CARDS[id].name).sort().join(' · ');
+    const wardenNames = prog.wardens.map(id => FOES[id] ? FOES[id].name : id).join(' · ');
+    body = `<h2>Codex — the tower collection</h2>
+      <p class="overlay-sub">${esc(codexSummary(state))}</p>
+      <div class="ach-grid">
+        <div class="ach-card got"><span class="ach-icon">▦</span><strong>Cards ${prog.cards.length}/${CODEX_TOTALS.cards}</strong><span>${esc(cardNames || 'None yet')}</span></div>
+        <div class="ach-card got"><span class="ach-icon">♜</span><strong>Wardens ${prog.wardens.length}/${CODEX_TOTALS.wardens}</strong><span>${esc(wardenNames || 'None faced yet')}</span></div>
+        <div class="ach-card got"><span class="ach-icon">✦</span><strong>Relics ${prog.relics.length}/${CODEX_TOTALS.relics}</strong><span>${esc(prog.relics.map(id => RELICS[id].name).join(' · ') || 'None yet')}</span></div>
+        <div class="ach-card got"><span class="ach-icon">✧</span><strong>Boons ${prog.boons.length}/${CODEX_TOTALS.boons}</strong><span>${esc(prog.boons.map(id => BOONS[id].name).join(' · ') || 'Draft one after your next card draft')}</span></div>
+      </div>`;
   } else if (state.overlay === 'help') {
     body = `<h2>How to climb</h2>
       <div class="help-grid">
@@ -127,8 +146,8 @@ export function renderOverlay(state) {
         <div><strong>Duels</strong><span>Click a card or press 1–7. E ends the turn. The intent pill telegraphs the foe's next move — guard heavy turns.</span></div>
         <div><strong>Element combos</strong><span>Play the same element in a row: damage cards gain +2, +4, +6… Prism Fall pays +3 per element type played this turn.</span></div>
         <div><strong>New tricks</strong><span>Echo repeats your last card · Exhaust cards are huge but gone for the duel · Retain keeps your hand · Shield Strike turns Shield into damage · Ash Pact discards to draw.</span></div>
-        <div><strong>Build your deck</strong><span>Draft 1 of 3 after duels, forge-upgrade at shrines, buy removals from the peddler, gamble at whispering doors.</span></div>
-        <div><strong>Keys</strong><span>1–7 play · E end turn · D deck · H help · A achievements · M music · R restart · Esc closes panels.</span></div>
+        <div><strong>Build your deck</strong><span>Draft 1 of 3 after duels, then draft a boon 1 of 3. Forge-upgrade at shrines, buy removals from the peddler, gamble at whispering doors.</span></div>
+        <div><strong>Keys</strong><span>1–7 play · E end turn · D deck · C codex · H help · A achievements · M music · R restart · Esc closes panels.</span></div>
       </div>`;
   }
   return `<div class="overlay" role="dialog" aria-modal="true">
@@ -140,10 +159,11 @@ export function renderOverlay(state) {
 function mapMini(state) {
   if (!state.map) return '';
   const cur = state.node;
-  return `<span class="map-mini" aria-label="Tower progress">${MAP_NODES.map(n => {
-    const cls = state.map.visited.includes(n.id) ? 'done' : cur && cur.id === n.id ? 'now' : '';
-    return `<i class="mini-node ${cls}" title="${esc(n.name)}">${NODE_TYPES[n.type].icon}</i>`;
-  }).join('')}</span>`;
+  return `<span class="map-mini" aria-label="Tower progress, 7 floors">${[1,2,3,4,5,6,7].map(f => {
+    const done = MAP_NODES.some(n => n.floor === f && state.map.visited.includes(n.id));
+    const cls = cur && cur.floor === f ? 'now' : done ? 'done' : '';
+    return `<i class="mini-node ${cls}" title="Floor ${f}">${f}</i>`;
+  }).join('<i class="mini-node">›</i>')}</span>`;
 }
 
 export function renderTitle(state) {
@@ -158,10 +178,10 @@ export function renderTitle(state) {
     <h1>Emberfall<br><span>Duels</span></h1>
     <p class="subtitle">A roguelite climb up the moonlit Thorn Tower: choose your route through
       battles, elites, shrines, vaults, a peddler and whispering doors. Draft, forge and thin
-      your deck, collect relics, chain elements — and take the ember from the Thorn Warden.</p>
+      your deck, collect 16 relics, draft 12 boons, chain elements — and take the ember from the Thorn Warden.</p>
     <div class="feature-badges" aria-label="Game features">
-      <span>48 cards</span><span>7 foes</span><span>10 relics</span><span>branching tower</span>
-      <span>events &amp; forge</span><span>8 achievements</span><span>3 difficulties</span>
+      <span>48 CARDS</span><span>8 WARDENS</span><span>16 RELICS</span><span>12 BOONS</span>
+      <span>7 FLOORS</span><span>10 ACHIEVEMENTS</span><span>3 DIFFICULTIES</span>
     </div>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
@@ -174,11 +194,11 @@ export function renderTitle(state) {
     <button class="primary big" data-action="start">▶ &nbsp;Begin the climb</button>
     <div class="howto">
       <div><strong>Choose your route</strong><span>Branching tower map: battle, elite, shrine, vault or shop — risk for reward.</span></div>
-      <div><strong>Draft, forge, thin</strong><span>1-of-3 drafts, shrine forge upgrades, peddler card removal, 10 relics.</span></div>
+      <div><strong>Draft, forge, thin</strong><span>1-of-3 card drafts, 1-of-3 boon drafts, shrine forge upgrades, peddler card removal, 16 relics.</span></div>
       <div><strong>Chain elements</strong><span>Same element in a row: combo damage grows +2, +4, +6… Echo, Exhaust, Retain tricks.</span></div>
       <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages: Thorn Novas shatter your Shield. Read the intent.</span></div>
     </div>
-    <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · D deck · H help · A achievements · M music · R restarts</p>
+    <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · D deck · C codex · H help · A achievements · M music · R restarts</p>
   </section>`;
 }
 
@@ -194,7 +214,7 @@ export function renderBattle(state) {
   <section class="screen battle-screen">
     <header class="topbar">
       <span class="brand">✦ EMBERFALL DUELS</span>
-      <span class="run-pill" aria-label="Tower floor">${state.node ? `Floor ${state.node.floor}/5 · ${esc(state.node.name)}` : 'The Thorn Tower'}</span>
+      <span class="run-pill" aria-label="Tower floor">${state.node ? `Floor ${state.node.floor}/7 · ${esc(state.node.name)}` : 'The Thorn Tower'}</span>
       ${mapMini(state)}
       <span class="turn-pill diff-${state.difficulty}">${DIFFICULTIES[state.difficulty].label}</span>
       <span class="turn-pill">Turn ${state.turn}</span>
@@ -267,6 +287,8 @@ export function renderEnd(state) {
       <div><strong>${state.cleared} nodes</strong><span>Tower climbed</span></div>
       <div><strong>${state.relics.length} relics · ${state.gold}◎</strong><span>Relics &amp; gold</span></div>
       <div><strong>${state.player.hp} ♥</strong><span>HP left · ${DIFFICULTIES[state.difficulty].label}</span></div>
+      <div><strong>${(state.boons || []).length} boons</strong><span>Boons drafted</span></div>
+      <div><strong>${state.runDeck.length} cards</strong><span>Deck · ${state.achievements.length}/${ACHIEVEMENTS.length} achievements</span></div>
     </div>
     ${achievementChips(state)}
     ${relicBar(state)}
@@ -293,6 +315,26 @@ export function renderReward(state) {
     </div>
     <button class="ghost skip-draft" data-action="skip-draft">Skip the draft →</button>
     <p class="controls">Click a card or press 1–3 · S skips · the other two vanish into the briar</p>
+  </section>`;
+}
+
+export function renderBoon(state) {
+  return `
+  <section class="screen reward-screen">
+    ${arenaArt()}${embers(38)}
+    <p class="kicker">MOONLIGHT BOON · DRAFT 1 OF ${state.boonChoices.length}</p>
+    <h1 class="reward-title">Choose your boon</h1>
+    <p class="subtitle">${esc(state.message)} Boons are permanent for the climb —
+      you hold ${(state.boons || []).length} of 12.</p>
+    ${relicBar(state)}
+    <div class="choice-row" role="group" aria-label="Draft one boon">
+      ${state.boonChoices.map((id, i) => { const b = BOONS[id]; return `
+        <button class="choice-card boon-choice" data-boon="${i}" aria-label="Draft ${esc(b.name)}">
+          <span class="choice-icon big-icon">${b.icon}</span><strong>${esc(b.name)}</strong>
+          <span>${esc(b.text)}</span><span class="reward-pick">Draft it · key ${i + 1}</span>
+        </button>`; }).join('')}
+    </div>
+    <p class="controls">Click a boon or press 1–3 · the other blessings fade into moonlight</p>
   </section>`;
 }
 
@@ -459,6 +501,7 @@ export function render(state) {
   if (state.screen === 'forge') return renderForge(state) + overlay;
   if (state.screen === 'remove') return renderRemove(state) + overlay;
   if (state.screen === 'reward') return renderReward(state) + overlay;
+  if (state.screen === 'boon') return renderBoon(state) + overlay;
   if (state.screen === 'win' || state.screen === 'loss') return renderEnd(state) + overlay;
   return renderBattle(state) + overlay;
 }

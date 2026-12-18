@@ -1,5 +1,5 @@
 // The Thorn Tower map for Emberfall Duels v5: a branching climb.
-// Five floors, thirteen nodes — battles against seven different foes,
+// Seven floors, eighteen nodes — battles against eight different foes,
 // elites, rest shrines, treasure vaults, a peddler's shop and a
 // whispering event door — ending at the Thorn Warden on the moonlit
 // roof. The player picks a route; HP, deck, relics and gold carry
@@ -17,26 +17,34 @@ export const NODE_TYPES = {
 
 // x/y are percentages on the tower face (y grows downward for layout).
 export const MAP_NODES = [
-  { id:'a', floor:1, type:'battle',   x:50, y:88, name:'Gate of Thorns',    foe:'sprite' },
-  { id:'b', floor:2, type:'battle',   x:24, y:70, name:'Ashen Stair',       foe:'acolyte' },
-  { id:'c', floor:2, type:'rest',     x:50, y:70, name:'Moon Shrine' },
-  { id:'d', floor:2, type:'treasure', x:76, y:70, name:'Root Vault' },
-  { id:'e', floor:3, type:'elite',    x:16, y:52, name:'Knight\'s Landing', foe:'knight' },
-  { id:'f', floor:3, type:'shop',     x:39, y:52, name:'Peddler\'s Nook' },
-  { id:'g', floor:3, type:'battle',   x:62, y:52, name:'Venom Gallery',     foe:'hexweaver' },
-  { id:'m', floor:3, type:'battle',   x:85, y:52, name:'Revenant\'s Crypt', foe:'revenant' },
-  { id:'h', floor:4, type:'rest',     x:16, y:34, name:'Ember Hearth' },
-  { id:'i', floor:4, type:'treasure', x:39, y:34, name:'Crown Vault' },
-  { id:'l', floor:4, type:'event',    x:62, y:34, name:'Whispering Door' },
-  { id:'j', floor:4, type:'elite',    x:85, y:34, name:'Mirror Balcony',    foe:'duelist' },
-  { id:'k', floor:5, type:'boss',     x:50, y:13, name:'Moonlit Roof',      foe:'warden' },
+  { id:'a', floor:1, type:'battle',   x:50, y:90, name:'Gate of Thorns',    foe:'sprite' },
+  { id:'b', floor:2, type:'battle',   x:24, y:77, name:'Ashen Stair',       foe:'acolyte' },
+  { id:'c', floor:2, type:'rest',     x:50, y:77, name:'Moon Shrine' },
+  { id:'d', floor:2, type:'treasure', x:76, y:77, name:'Root Vault' },
+  { id:'e', floor:3, type:'elite',    x:16, y:64, name:'Knight\'s Landing', foe:'knight' },
+  { id:'f', floor:3, type:'shop',     x:39, y:64, name:'Peddler\'s Nook' },
+  { id:'g', floor:3, type:'battle',   x:62, y:64, name:'Venom Gallery',     foe:'hexweaver' },
+  { id:'m', floor:3, type:'battle',   x:85, y:64, name:'Revenant\'s Crypt', foe:'revenant' },
+  { id:'h', floor:4, type:'rest',     x:16, y:51, name:'Ember Hearth' },
+  { id:'i', floor:4, type:'treasure', x:39, y:51, name:'Crown Vault' },
+  { id:'l', floor:4, type:'event',    x:62, y:51, name:'Whispering Door' },
+  { id:'j', floor:4, type:'elite',    x:85, y:51, name:'Mirror Balcony',    foe:'duelist' },
+  { id:'n', floor:5, type:'battle',   x:24, y:38, name:'Oracle\'s Observatory', foe:'oracle' },
+  { id:'o', floor:5, type:'rest',     x:50, y:38, name:'Star Shrine' },
+  { id:'p', floor:5, type:'event',    x:76, y:38, name:'Second Whispering Door' },
+  { id:'q', floor:6, type:'elite',    x:24, y:24, name:'Warden\'s Antechamber', foe:'knight' },
+  { id:'r', floor:6, type:'treasure', x:50, y:24, name:'Ember Vault' },
+  { id:'s', floor:6, type:'rest',     x:76, y:24, name:'Last Hearth' },
+  { id:'k', floor:7, type:'boss',     x:50, y:9,  name:'Moonlit Roof',      foe:'warden' },
 ];
 
 export const MAP_EDGES = {
   a:['b','c','d'],
   b:['e','f'], c:['e','f','g'], d:['f','g','m'],
   e:['h','i'], f:['h','i','l'], g:['i','l','j'], m:['l','j'],
-  h:['k'], i:['k'], l:['k'], j:['k'], k:[],
+  h:['n','o'], i:['n','o','p'], l:['o','p'], j:['p'],
+  n:['q','r'], o:['q','r','s'], p:['r','s'],
+  q:['k'], r:['k'], s:['k'], k:[],
 };
 
 export function nodeById(id) { return MAP_NODES.find(n => n.id === id); }
@@ -56,5 +64,5 @@ export function advanceMap(map) {
 }
 
 export function floorLabel(node) {
-  return node ? `Floor ${node.floor}/5 · ${node.name}` : 'The Thorn Tower';
+  return node ? `Floor ${node.floor}/7 · ${node.name}` : 'The Thorn Tower';
 }

@@ -1,9 +1,10 @@
 // Pure engine for Emberfall Duels v5: climb the Thorn Tower.
 // Pick a difficulty (Story / Standard / Nightmare) and a route on the
-// branching map — battles against seven different foes, elites, rest
-// shrines (mend / hone / study / forge-upgrade), treasure vaults, a
-// peddler (cards, relic, mending, card removal) and a whispering-door
-// event — draft from 48 cards, collect 10 relics, unlock achievements,
+// branching 7-floor map — battles against eight different foes, elites,
+// rest shrines (mend / hone / study / forge-upgrade), treasure vaults, a
+// peddler (cards, relic, mending, card removal) and whispering-door
+// events — draft from 48 cards, collect 16 relics, draft 12 boons,
+// fill the codex, unlock 10 achievements,
 // and face the two-phase Thorn Warden on the moonlit roof. HP, deck,
 // upgrades, relics and gold carry along the route. Turns, telegraphed
 // intent, status effects and scaling element combos. No DOM here.
@@ -12,6 +13,7 @@ import { CARDS, DECK_RECIPE } from './cards.js';
 import { MAP_NODES, nodeById, newMap, advanceMap } from './map.js';
 import { RELICS, hasRelic, rollRelicChoices } from './relics.js';
 import { goldForWin, rollDraft, rollVault, rollShop, rollEvent } from './rewards.js';
+import { BOONS, hasBoon, rollBoonChoices } from './boons.js';
 
 export const DIFFICULTIES = {
   story:     { id:'story',     label:'Story',     blurb:'Foes −20% HP, −2 power · score ×0.8',
@@ -24,12 +26,13 @@ export const DIFFICULTIES = {
 
 export const FOES = {
   sprite:    { name:'The Briar Sprite',   title:'Keeper of the gate',    hp:52,  variant:'sprite',    power:0, cycle:'sprite' },
-  acolyte:   { name:'The Ash Acolyte',    title:'Summoner of imps',      hp:64,  variant:'acolyte',   power:2, cycle:'acolyte' },
-  revenant:  { name:'The Briar Revenant', title:'Warden of the crypt',   hp:80,  variant:'knight',    power:4, cycle:'standard' },
-  knight:    { name:'The Thorn Knight',   title:'Champion of the hedge', hp:94,  variant:'knight',    power:5, cycle:'standard' },
-  hexweaver: { name:'The Hex Weaver',     title:'Curser of the gallery', hp:84,  variant:'hexweaver', power:4, cycle:'hexweaver' },
-  duelist:   { name:'The Mirror Duelist', title:'Flurry of the balcony', hp:92,  variant:'duelist',   power:5, cycle:'duelist' },
-  warden:    { name:'The Thorn Warden',   title:'Lord of the briar',     hp:120, variant:'warden',    power:6, cycle:'warden' },
+  acolyte:   { name:'The Ash Acolyte',    title:'Summoner of imps',      hp:64,  variant:'acolyte',   power:1, cycle:'acolyte' },
+  revenant:  { name:'The Briar Revenant', title:'Warden of the crypt',   hp:76,  variant:'knight',    power:3, cycle:'standard' },
+  knight:    { name:'The Thorn Knight',   title:'Champion of the hedge', hp:88,  variant:'knight',    power:4, cycle:'standard' },
+  hexweaver: { name:'The Hex Weaver',     title:'Curser of the gallery', hp:80,  variant:'hexweaver', power:3, cycle:'hexweaver' },
+  duelist:   { name:'The Mirror Duelist', title:'Flurry of the balcony', hp:86,  variant:'duelist',   power:4, cycle:'duelist' },
+  oracle:    { name:'The Star Oracle',    title:'Reader of falling stars', hp:88, variant:'oracle',  power:3, cycle:'oracle' },
+  warden:    { name:'The Thorn Warden',   title:'Lord of the briar',     hp:112, variant:'warden',    power:5, cycle:'warden' },
 };
 export const ENEMIES = Object.values(FOES);
 
@@ -44,6 +47,8 @@ export const ACHIEVEMENTS = [
   { id:'flawless',    icon:'☾', name:'Untouchable',    text:'Win a duel without losing HP.' },
   { id:'phoenixRise', icon:'✿', name:'Phoenix Rise',   text:'Rise from death via the Phoenix Feather.' },
   { id:'towerClimber',icon:'♜', name:'Tower Climber',  text:'Defeat the Thorn Warden and take the ember.' },
+  { id:'boon3',       icon:'✧', name:'Moon-Blessed',   text:'Draft 3 boons in one climb.' },
+  { id:'codexHalf',   icon:'▦', name:'Codex Keeper',   text:'Discover 24 different cards in one climb.' },
 ];
 
 export function unlock(state, id) {
@@ -127,6 +132,16 @@ const INTENT_CYCLES = {
     { kind:'attack', value:12, label:'Rapier Thrust 12' },
     { kind:'drain',  value:7,  label:'Sap Drain 7 — foe heals' },
   ],
+  oracle: [
+    { kind:'curse',  value:6,  label:'Star Curse 6 — your next turn loses 1 Energy' },
+    { kind:'flurry', value:4,  label:'Comet Flurry: 4 damage ×3' },
+    { kind:'guard',  value:15, label:'Constellation Ward +15 Shield' },
+    { kind:'hex',    value:8,  label:'Nova Hex 8 + Burn' },
+    { kind:'charge', value:20, label:'Charging: Falling Star next turn' },
+    { kind:'attack', value:20, label:'Falling Star 20' },
+    { kind:'drain',  value:8,  label:'Star Drain 8 — foe heals' },
+    { kind:'attack', value:13, label:'Meteor Shard 13' },
+  ],
   warden: [
     { kind:'attack', value:9,  label:'Thorn Strike 9' },
     { kind:'guard',  value:15, label:'Briar Guard +15 Shield' },
@@ -167,17 +182,18 @@ export function newGame(seed = Date.now() % 2147483647, difficulty = 'standard')
   const state = {
     screen:'title', seed, rng,
     difficulty: DIFFICULTIES[difficulty] ? difficulty : 'standard',
-    battle:0, battlesTotal:5, cleared:0,
+    battle:0, battlesTotal:7, cleared:0,
+    boons:[], boonChoices:[], seenFoes:[], firstDamageUsed:false,
     map:newMap(), node:null, gold:60, relics:['emberCharm'], relicChoices:[],
     shopItems:[], lastGold:0, phoenixUsed:false, firstEmberUsed:false,
     runDeck:[...DECK_RECIPE], drafted:[], upgraded:{},
     event:null, removeReturn:null, nextFoePower:0,
     achievements:[], overlay:null, musicOn:false,
     turn:1, energy:3, maxEnergy:3,
-    player:{ name:'You, the Ember Duelist', hp:36, maxHp:36, shield:0, burn:0, strength:0, curse:0 },
+    player:{ name:'You, the Ember Duelist', hp:46, maxHp:46, shield:0, burn:0, strength:0, curse:0 },
     enemy:null,
     deck:[], hand:[], discard:[], exhausted:[],
-    intent:null, weakened:0, retainHand:false, battleStartHp:36,
+    intent:null, weakened:0, retainHand:false, battleStartHp:46,
     lastElement:null, combo:0, played:0, damageDealt:0, maxCombo:0,
     elementsThisTurn:[], prevPlayed:null,
     message:'', log:[], busy:false, lastPlayed:null, fx:[], enraged:false,
@@ -194,7 +210,9 @@ export function upgradeBonus(card, level) {
   return ['multi','draw','discardDraw'].includes(card.kind) ? level : level * 3;
 }
 export function effValue(state, card) {
-  return card.value + upgradeBonus(card, (state.upgraded && state.upgraded[card.id]) || 0);
+  const level = (state.upgraded && state.upgraded[card.id]) || 0;
+  return card.value + upgradeBonus(card, level)
+    + (level && state.relics && state.relics.includes('starforge') ? level : 0);
 }
 
 // Start the duel at a map node: fresh foe scaled by difficulty,
@@ -208,10 +226,13 @@ export function setupBattle(state, node) {
   state.node = node;
   state.battle = node.floor - 1;
   state.turn = 1; state.maxEnergy = 3;
-  state.energy = 3 + (hasRelic(state, 'briarBoots') ? 1 : 0);
+  state.energy = 3 + (hasRelic(state, 'briarBoots') ? 1 : 0) + (hasBoon(state, 'vigor') ? 1 : 0);
   state.enemy = { name:def.name, title:`Floor ${node.floor} · ${def.title}`, variant:def.variant,
     foeId:node.foe, cycle:def.cycle, power, hp, maxHp:hp, shield:0, burn:0, poison:0, handSize:5 };
-  state.player.shield = hasRelic(state, 'tidePearl') ? 8 : 0;
+  state.player.shield = (hasRelic(state, 'tidePearl') ? 8 : 0)
+    + (hasRelic(state, 'glacierHeart') ? 5 : 0) + (hasBoon(state, 'aegis') ? 6 : 0);
+  if (hasRelic(state, 'venomVial')) state.enemy.poison = 3;
+  if (!state.seenFoes.includes(node.foe)) state.seenFoes.push(node.foe);
   state.player.burn = 0;
   state.player.curse = 0;
   state.battleStartHp = state.player.hp;
@@ -220,13 +241,13 @@ export function setupBattle(state, node) {
   state.intent = intentForTurn(1, false, power, def.cycle);
   state.weakened = 0; state.lastElement = null; state.combo = 0;
   state.lastPlayed = null; state.prevPlayed = null; state.fx = []; state.enraged = false;
-  state.firstEmberUsed = false; state.retainHand = false; state.elementsThisTurn = [];
+  state.firstEmberUsed = false; state.firstDamageUsed = false; state.retainHand = false; state.elementsThisTurn = [];
   state.message = node.type === 'boss'
     ? 'The Thorn Warden rises on the moonlit roof. Take the ember, or feed the hedge.'
     : node.type === 'elite'
       ? `${def.name} salutes — then levels a weapon of living briar.`
       : `${def.name} bars the way at ${node.name}. Play a card, or end your turn.`;
-  drawCards(state, 5 + (hasRelic(state, 'starCompass') ? 1 : 0));
+  drawCards(state, 5 + (hasRelic(state, 'starCompass') ? 1 : 0) + (hasBoon(state, 'foresight') ? 1 : 0));
   return state;
 }
 
@@ -269,7 +290,7 @@ function backToMap(state, message) {
 export function chooseRest(state, choice) {
   if (state.screen !== 'rest') return null;
   if (choice === 'mend') {
-    const amount = 14 + (hasRelic(state, 'moonChalice') ? 6 : 0);
+    const amount = 18 + (hasRelic(state, 'moonChalice') ? 6 : 0);
     const healed = Math.min(amount, state.player.maxHp - state.player.hp);
     state.player.hp += healed;
     backToMap(state, `You mend ${healed} HP beneath the shrine. The tower waits above.`);
@@ -311,6 +332,7 @@ export function chooseRelic(state, index) {
 export function gainRelic(state, id) {
   if (!state.relics.includes(id)) state.relics.push(id);
   if (id === 'wardenKey') state.player.strength += 1;
+  if (id === 'ironBriar') { state.player.maxHp += 6; state.player.hp += 6; }
   if (state.relics.length >= 3) unlock(state, 'relic3');
   state.log.push(`Gained relic ${RELICS[id].name}.`);
 }
@@ -325,7 +347,7 @@ export function buyShopItem(state, index) {
   if (item.kind === 'card') { state.runDeck.push(item.id); state.drafted.push(item.id); }
   else if (item.kind === 'relic') gainRelic(state, item.id);
   else if (item.kind === 'heal') {
-    const healed = Math.min(12, state.player.maxHp - state.player.hp);
+    const healed = Math.min(16, state.player.maxHp - state.player.hp);
     state.player.hp += healed;
   } else if (item.kind === 'remove') {
     state.removeReturn = 'shop';
@@ -421,9 +443,33 @@ export function chooseReward(state, index) {
     note = `${CARDS[id].name} joins your deck.`;
   }
   state.rewardChoices = [];
-  backToMap(state, `${note} Choose your next route up the tower.`);
   state.log.push(note);
+  if (new Set([...state.runDeck, ...state.drafted]).size >= 24) unlock(state, 'codexHalf');
+  state.boonChoices = rollBoonChoices(state, shuffle);
+  if (state.boonChoices.length) {
+    state.screen = 'boon';
+    state.message = `${note} The moon offers a boon — draft 1 of ${state.boonChoices.length}.`;
+  } else {
+    backToMap(state, `${note} Choose your next route up the tower.`);
+  }
   return id || 'skipped';
+}
+
+// Boon draft: pick 1 of 3 permanent blessings, then back to the map.
+export function chooseBoon(state, index) {
+  if (state.screen !== 'boon') return null;
+  const id = state.boonChoices[index];
+  if (!id) return null;
+  if (!state.boons.includes(id)) state.boons.push(id);
+  if (id === 'might') state.player.strength += 1;
+  else if (id === 'vitality') { state.player.maxHp += 6; state.player.hp += 6; }
+  else if (id === 'mending') state.player.hp = Math.min(state.player.maxHp, state.player.hp + 12);
+  else if (id === 'fortune') { state.gold += 45; if (state.gold >= 150) unlock(state, 'rich'); }
+  if (state.boons.length >= 3) unlock(state, 'boon3');
+  state.boonChoices = [];
+  state.log.push(`Drafted boon ${BOONS[id].name}.`);
+  backToMap(state, `${BOONS[id].name} is yours — ${BOONS[id].text} Choose your next route up.`);
+  return id;
 }
 
 export function drawCards(state, count) {
@@ -455,6 +501,9 @@ function checkEnd(state) {
     const node = state.node;
     state.lastGold = goldForWin(state, node ? node.type : 'battle');
     state.gold += state.lastGold;
+    if (hasBoon(state, 'secondDawn')) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
+    }
     unlock(state, 'firstBlood');
     if (node && node.type === 'elite') unlock(state, 'eliteSlayer');
     if (state.gold >= 150) unlock(state, 'rich');
@@ -535,8 +584,9 @@ function applyEffect(state, card, bonuses, depth = 0) {
   } else if (card.kind === 'inferno') {
     const hit = hitOnce(value);
     state.damageDealt += hit.through;
-    state.enemy.burn += 4;
-    event = `${card.name} hits for ${hit.through} and applies 4 Burn.`;
+    const burnAmt = 4 + (hasRelic(state, 'cinderLens') ? 1 : 0) + (hasBoon(state, 'cinders') ? 1 : 0);
+    state.enemy.burn += burnAmt;
+    event = `${card.name} hits for ${hit.through} and applies ${burnAmt} Burn.`;
   } else if (card.kind === 'weaken' || card.kind === 'frost') {
     const hit = hitOnce(value);
     state.damageDealt += hit.through;
@@ -581,17 +631,17 @@ function applyEffect(state, card, bonuses, depth = 0) {
       event = `${card.name} echoes ${prev.name}! ` + applyEffect(state, prev, bonuses, depth + 1);
     }
   } else if (card.kind === 'heal') {
-    const healed = Math.min(value + (hasRelic(state, 'moonChalice') ? 3 : 0), state.player.maxHp - state.player.hp);
+    const healed = Math.min(value + (hasRelic(state, 'moonChalice') ? 3 : 0) + (hasBoon(state, 'mending') ? 2 : 0), state.player.maxHp - state.player.hp);
     state.player.hp += healed;
     state.player.shield += 5;
     state.fx.push({ side:'player', text:`+${healed} HP`, kind:'heal' });
     event = `${card.name}: heal ${healed}, +5 Shield.`;
   } else if (card.kind === 'burn') {
-    state.enemy.burn += value;
+    state.enemy.burn += value + (hasRelic(state, 'cinderLens') ? 1 : 0) + (hasBoon(state, 'cinders') ? 1 : 0);
     state.fx.push({ side:'enemy', text:`Burn ${state.enemy.burn}`, kind:'burn' });
     event = `${card.name}: Foe gains ${value} Burn.`;
   } else if (card.kind === 'poison') {
-    const amount = value + (hasRelic(state, 'thornIdol') ? 1 : 0);
+    const amount = value + (hasRelic(state, 'thornIdol') ? 1 : 0) + (hasBoon(state, 'venom') ? 1 : 0);
     state.enemy.poison += amount;
     state.fx.push({ side:'enemy', text:`Poison ${state.enemy.poison}`, kind:'poison' });
     event = `${card.name}: Foe gains ${amount} Poison — it never fades.`;
@@ -604,7 +654,7 @@ function applyEffect(state, card, bonuses, depth = 0) {
     state.fx.push({ side:'player', text:`Strength ${state.player.strength}`, kind:'power' });
     event = `${card.name}: +${value} Strength. Every damage card hits harder.`;
   } else if (card.kind === 'phoenix') {
-    const healed = Math.min(value + (hasRelic(state, 'moonChalice') ? 3 : 0), state.player.maxHp - state.player.hp);
+    const healed = Math.min(value + (hasRelic(state, 'moonChalice') ? 3 : 0) + (hasBoon(state, 'mending') ? 2 : 0), state.player.maxHp - state.player.hp);
     state.player.hp += healed;
     state.energy += 1;
     drawCards(state, 1);
@@ -635,10 +685,13 @@ export function playCard(state, index) {
   state.maxCombo = Math.max(state.maxCombo, state.combo);
   if (state.combo >= 3) unlock(state, 'combo4');
   const damaging = DAMAGING.includes(card.kind);
-  const comboBonus = state.combo >= 1 && damaging ? state.combo * (2 + (hasRelic(state, 'ashCrown') ? 1 : 0)) : 0;
+  const comboBonus = state.combo >= 1 && damaging
+    ? state.combo * (2 + (hasRelic(state, 'ashCrown') ? 1 : 0) + (hasBoon(state, 'chains') ? 1 : 0)) : 0;
   const charmBonus = damaging && card.element === 'ember' && hasRelic(state, 'emberCharm') && !state.firstEmberUsed ? 3 : 0;
   if (card.element === 'ember') state.firstEmberUsed = true;
-  const str = damaging ? state.player.strength : 0;
+  const quillBonus = damaging && hasRelic(state, 'cometQuill') && !state.firstDamageUsed ? 2 : 0;
+  if (damaging) state.firstDamageUsed = true;
+  const str = damaging ? state.player.strength + quillBonus : 0;
 
   let event = applyEffect(state, card, { comboBonus, str, charmBonus });
   if (comboBonus) event += ` Element combo +${comboBonus}!`;
@@ -658,7 +711,7 @@ export function endTurn(state) {
   state.fx = [];
 
   if (state.enemy.burn > 0) {
-    const hit = dealDamage(state, state.enemy, state.enemy.burn, 'burn');
+    const hit = dealDamage(state, state.enemy, state.enemy.burn + (hasRelic(state, 'cinderLens') ? 1 : 0), 'burn');
     state.enemy.burn = Math.max(0, state.enemy.burn - 1);
     events.push(`Burn ticks for ${hit.through} on your foe.`);
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
@@ -723,16 +776,17 @@ export function endTurn(state) {
     state.hand = [];
   }
   state.turn += 1;
-  state.maxEnergy = state.turn >= 4 ? 4 : 3;
+  state.maxEnergy = state.turn >= 3 ? 4 : 3;
   state.energy = Math.max(1, state.maxEnergy - state.player.curse);
   if (state.player.curse) events.push(`The curse bites: Energy ${state.energy}/${state.maxEnergy} this turn.`);
   state.player.curse = 0;
-  state.player.shield = Math.floor(state.player.shield / 2);
+  if (!hasRelic(state, 'glacierHeart')) state.player.shield = Math.floor(state.player.shield / 2);
   state.enemy.handSize = 4 + (state.turn % 3);
   state.intent = intentForTurn(state.turn, state.enraged, state.enemy.power, state.enemy.cycle);
   state.lastElement = null;
   state.combo = 0;
   state.firstEmberUsed = false;
+  state.firstDamageUsed = false;
   state.elementsThisTurn = [];
   drawCards(state, 5);
   state.message = events.join(' ') || 'A new turn. Your foe waits.';
@@ -742,7 +796,8 @@ export function endTurn(state) {
 
 export function score(state) {
   const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40 + state.cleared * 400
-    + state.relics.length * 150 + state.gold * 2 + state.achievements.length * 120;
+    + state.relics.length * 150 + (state.boons ? state.boons.length * 80 : 0)
+    + state.gold * 2 + state.achievements.length * 120;
   const winBonus = state.screen === 'win' ? 800 + state.player.hp * 15 : 0;
   const speedBonus = state.screen === 'win' ? Math.max(0, (12 - state.turn) * 25) : 0;
   const diff = DIFFICULTIES[state.difficulty] || DIFFICULTIES.standard;

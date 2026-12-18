@@ -5,7 +5,7 @@
 // (?shot=title|map|battle|win|loss&seed=7).
 
 import { newGame, playCard, endTurn, chooseReward, setupBattle, chooseNode, chooseRest,
-         chooseRelic, buyShopItem, leaveShop, chooseEvent, forgeCard, removeCard } from './engine.js';
+         chooseRelic, buyShopItem, leaveShop, chooseEvent, forgeCard, removeCard, chooseBoon } from './engine.js';
 import { nodeById } from './map.js';
 import { CARDS } from './cards.js';
 import { render } from './render.js';
@@ -90,6 +90,11 @@ app.addEventListener('click', (event) => {
     if (chooseReward(state, Number(rewardButton.dataset.reward))) { playSound('draft'); paint(); }
     return;
   }
+  const boonButton = event.target.closest('[data-boon]');
+  if (boonButton && state.screen === 'boon') {
+    if (chooseBoon(state, Number(boonButton.dataset.boon))) { playSound('draft'); paint(); }
+    return;
+  }
   const cardButton = event.target.closest('[data-play]');
   if (cardButton && state.screen === 'battle') {
     doPlay(Number(cardButton.dataset.play));
@@ -125,7 +130,7 @@ app.addEventListener('click', (event) => {
   const action = actionButton.dataset.action;
   if (action === 'start') startDuel();
   else if (action === 'restart') restart();
-  else if (action === 'deck' || action === 'help' || action === 'achievements') {
+  else if (action === 'deck' || action === 'help' || action === 'achievements' || action === 'codex') {
     state.overlay = state.overlay === action ? null : action;
     playSound('play'); paint();
   }
@@ -139,8 +144,8 @@ app.addEventListener('click', (event) => {
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (key === 'escape' && state.overlay) { state.overlay = null; paint(); return; }
-  if (key === 'd' || key === 'h' || key === 'a') {
-    const panel = key === 'd' ? 'deck' : key === 'h' ? 'help' : 'achievements';
+  if (key === 'd' || key === 'h' || key === 'a' || key === 'c') {
+    const panel = key === 'd' ? 'deck' : key === 'h' ? 'help' : key === 'c' ? 'codex' : 'achievements';
     state.overlay = state.overlay === panel ? null : panel;
     paint(); return;
   }
@@ -157,6 +162,10 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (state.screen === 'reward' && key === 's') { chooseReward(state, -1); paint(); return; }
+  if (state.screen === 'boon' && key >= '1' && key <= '3') {
+    if (chooseBoon(state, Number(key) - 1)) { playSound('draft'); paint(); }
+    return;
+  }
   if (state.screen === 'map' && key >= '1' && key <= '9') {
     const id = state.map.available[Number(key) - 1];
     if (id && chooseNode(state, id)) { playSound('draw'); paint(); }
@@ -193,22 +202,24 @@ function shotScene(name) {
     state.screen = 'title';
   } else if (name === 'map') {
     state.screen = 'map';
-    state.map.visited = ['a', 'd'];
-    state.map.cleared = 2; state.cleared = 2;
-    state.map.current = 'd';
-    state.map.available = ['f', 'g'];
+    state.map.visited = ['a', 'd', 'g', 'l'];
+    state.map.cleared = 4; state.cleared = 4;
+    state.map.current = 'l';
+    state.map.available = ['o', 'p'];
     state.relics = ['emberCharm', 'thornIdol'];
     state.gold = 118; state.player.hp = 29;
     state.runDeck = [...state.runDeck, 'wildfire'];
-    state.message = 'Root Vault plundered: Thorn Idol is yours. Choose your next route — peddler or Venom Gallery?';
+    state.message = 'Whispering Door survived. Choose your next route — Star Shrine or the Second Door?';
   } else if (name === 'battle') {
     state.difficulty = 'nightmare';
-    state.map.visited = ['a', 'd', 'g', 'j'];
+    state.map.visited = ['a', 'd', 'g', 'j', 'p', 'r'];
     state.map.current = 'k';
     setupBattle(state, nodeById('k'));
     state.screen = 'battle';
-    state.cleared = 4;
-    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl'];
+    state.cleared = 6;
+    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill'];
+    state.boons = ['chains', 'aegis', 'might'];
+    state.seenFoes = ['sprite', 'hexweaver', 'duelist', 'oracle', 'warden'];
     state.gold = 86;
     state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'prismFall', 'aegisWave'];
     state.drafted = ['wildfire', 'eclipse', 'prismFall', 'aegisWave'];
@@ -233,35 +244,44 @@ function shotScene(name) {
     state.intent = { kind: 'nova', value: 21, label: 'Thorn Nova 21 — shatters half your Shield, +3 Burn' };
     state.fx = [{ side:'enemy', text:'-17', kind:'hit' }];
     state.message = 'Ember Surge hits for 17. Combo ×3 live — Prism Fall+1 falls in 3 colours, or let Aegis Wave strike with your 14 Shield!';
+  } else if (name === 'boon') {
+    state.screen = 'boon'; state.cleared = 3;
+    state.player.hp = 31; state.gold = 112;
+    state.relics = ['emberCharm', 'thornIdol'];
+    state.boons = ['venom'];
+    state.boonChoices = ['might', 'aegis', 'fortune'];
+    state.message = 'Wildfire Crown joins your deck. The moon offers a boon — draft 1 of 3.';
   } else if (name === 'reward') {
     state.screen = 'reward'; state.cleared = 1;
     state.player.hp = 27; state.gold = 98;
     state.rewardChoices = ['wildfire', 'eclipse', 'moonwell'];
     state.message = 'The Briar Sprite yields! +38 gold. Draft one card, or skip.';
   } else if (name === 'win') {
-    state.map.visited = ['a', 'd', 'g', 'j', 'k'];
+    state.map.visited = ['a', 'd', 'g', 'j', 'p', 'r', 'k'];
     setupBattle(state, nodeById('k'));
-    state.screen = 'win'; state.cleared = 5;
+    state.screen = 'win'; state.cleared = 7;
     state.difficulty = 'nightmare';
-    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl'];
+    state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill'];
+    state.boons = ['chains', 'aegis', 'might', 'fortune'];
     state.gold = 86;
     state.runDeck = [...state.runDeck, 'wildfire', 'eclipse', 'prismFall'];
     state.upgraded = { prismFall: 1, sparkSlash: 1 };
-    state.achievements = ['firstBlood', 'combo4', 'eliteSlayer', 'relic3', 'towerClimber'];
+    state.achievements = ['firstBlood', 'combo4', 'eliteSlayer', 'relic3', 'boon3', 'towerClimber'];
     state.turn = 7; state.played = 47; state.damageDealt = 286; state.maxCombo = 3;
     state.player.hp = 14; state.enemy.hp = 0;
     state.message = 'Supernova spends a star for 31 with combo and Strength. Nightmare tower climbed — the ember is yours.';
   } else if (name === 'loss') {
-    state.map.visited = ['a', 'b', 'g'];
-    setupBattle(state, nodeById('j'));
-    state.screen = 'loss'; state.cleared = 3;
-    state.relics = ['emberCharm', 'tidePearl'];
+    state.map.visited = ['a', 'b', 'g', 'l', 'n'];
+    setupBattle(state, nodeById('n'));
+    state.screen = 'loss'; state.cleared = 5;
+    state.relics = ['emberCharm', 'tidePearl', 'venomVial'];
+    state.boons = ['venom', 'vigor'];
     state.gold = 74;
     state.runDeck = [...state.runDeck, 'wildfire', 'ashPact'];
     state.achievements = ['firstBlood', 'combo4'];
     state.turn = 9; state.played = 24; state.damageDealt = 132; state.maxCombo = 2;
     state.player.hp = 0; state.enemy.hp = 12;
-    state.message = 'The Mirror Duelist\'s third flurry finds the gap on floor 4. The briar closes — this time.';
+    state.message = 'The Star Oracle\'s Falling Star finds the gap on floor 5. The briar closes — this time.';
   }
   paint();
 }
