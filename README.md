@@ -84,7 +84,7 @@ the ember from the Thorn Warden.
   battle-table icon bar; a **boon draft** (1 of 3 from 16 moonlit
   blessings) after every card draft; a **codex** collection screen
   (C) tracking 60 cards / 10 wardens (with weaknesses) / 20 relics /
-  16 boons; plus 14 run achievements (first blood, ×4 combo, elite
+  16 boons; plus 16 run achievements (first blood, ×4 combo, elite
   slayer, flawless duel, fusion smith, weak point, daily ember, briar
   ascendant…) worth +120 score each.
 
