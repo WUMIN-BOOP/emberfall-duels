@@ -389,3 +389,22 @@ body.shot .end-fighter, body.shot .combo-pill, body.shot .intent.danger, body.sh
  background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.35) 50%,transparent 58%);
  animation:holoSweep 2.6s ease-in-out infinite;pointer-events:none}
 @keyframes holoSweep{0%{transform:translateX(-55%)}55%,100%{transform:translateX(55%)}}
+
+/* v9 readability pass: title fits 1280x960 whole, one-row relic bar */
+.title-screen { gap:7px; padding-top:10px; padding-bottom:10px; }
+.title-screen h1 { font-size:50px; }
+.title-screen .subtitle { font-size:17px; padding:7px 16px; max-width:760px; }
+.title-screen .showcase { margin:2px 0 0; }
+.title-screen .showcase .card { width:136px; height:190px; }
+.title-screen .howto { margin-top:2px; }
+.title-screen .howto div { padding:9px 12px; }
+.title-screen .howto strong { font-size:15px; margin-bottom:3px; }
+.title-screen .howto span { font-size:13.5px; line-height:1.35; }
+.title-screen .primary.big { font-size:21px; padding:12px 38px; }
+.feature-badges { max-width:980px; }
+.relic-bar { gap:7px; margin-bottom:8px; }
+.relic-chip { font-size:13.5px; padding:4px 12px 4px 7px; white-space:nowrap; }
+.relic-chip i { width:21px; height:21px; }
+.more-chip { border-style:dashed; color:#e6ccff; }
+.gold-chip { font-size:13.5px; padding:5px 13px; white-space:nowrap; }
+.ghost.util { padding:4px 11px; font-size:13px; white-space:nowrap; }
