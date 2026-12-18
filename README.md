@@ -1,5 +1,9 @@
 # Emberfall Duels
 
+[![make.fun bounty](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/WUMIN-BOOP/emberfall-duels/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/WUMIN-BOOP/emberfall-duels/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+
 An original, complete card duel that runs offline in a desktop browser
 from static files. You are the Ember Duelist; across the table sits the
 Thorn Warden, whose next move is always telegraphed as an intent.
