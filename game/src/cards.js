@@ -1,7 +1,7 @@
-// Card definitions for Emberfall Duels v3. Four elements, told apart by
+// Card definitions for Emberfall Duels v4. Four elements, told apart by
 // colour, shape and painted SVG art: Ember, Tide, Thorn and Star.
-// 24 unique cards: a 24-card starting deck plus a reward pool drafted
-// between the three duels of a run.
+// 30 unique cards: a 24-card starting deck plus a reward pool drafted
+// while climbing the Thorn Tower (map, relics, shop — see map.js).
 
 export const ELEMENTS = {
   ember: { label: 'Ember', glyph: '▲', className: 'el-ember' },
@@ -62,12 +62,26 @@ export const CARDS = {
     text:'Gain 2 Strength. Your damage cards deal +2.', flavor:'It fits. It pricks. It rules.' },
   eclipse: { id:'eclipse', name:'Eclipse', element:'star', cost:3, value:6, kind:'multi', rarity:'Epic', art:'eclipse',
     text:'Deal 6 damage 3 times.', flavor:'For one breath, the moon wins.' },
+  // --- v4 tower-pool cards: drafted, bought, or studied at shrines
+  ashVolley: { id:'ashVolley', name:'Ash Volley', element:'ember', cost:2, value:3, kind:'multi', rarity:'Rare', art:'emberrain',
+    text:'Deal 3 damage 3 times.', flavor:'A handful of sky, thrown back.' },
+  emberWard: { id:'emberWard', name:'Ember Ward', element:'ember', cost:1, value:7, kind:'guardDraw', rarity:'Common', art:'flame',
+    text:'Gain 7 Shield. Draw 1 card.', flavor:'Warmth, held at arm\'s length.' },
+  riptide: { id:'riptide', name:'Riptide', element:'tide', cost:2, value:7, kind:'frost', rarity:'Rare', art:'surge',
+    text:'Deal 7 damage. Foe next attack deals 5 less.', flavor:'The stairwell floods. Mind your footing.' },
+  briarSnare: { id:'briarSnare', name:'Briar Snare', element:'thorn', cost:2, value:8, kind:'weaken', rarity:'Rare', art:'whip',
+    text:'Deal 8 damage. Foe next attack deals 3 less.', flavor:'Every step up costs a little blood.' },
+  novaPrayer: { id:'novaPrayer', name:'Nova Prayer', element:'star', cost:2, value:9, kind:'heal', rarity:'Epic', art:'eclipse',
+    text:'Heal 9 HP and gain 5 Shield.', flavor:'Answered, briefly, in light.' },
+  starSpear: { id:'starSpear', name:'Star Spear', element:'star', cost:2, value:13, kind:'damage', rarity:'Rare', art:'meteor',
+    text:'Deal 13 damage.', flavor:'Forged from a falling argument.' },
 };
 
-// Cards offered as draft rewards after duels one and two.
+// Cards offered as draft rewards, shrine study and peddler stock.
 export const REWARD_POOL = [
   'wildfire','emberRain','tidalSurge','moonwell','thornCrown','eclipse',
   'inferno','starfall','emberSurge','phoenixGrace','emberHeart','cometBarrage',
+  'ashVolley','emberWard','riptide','briarSnare','novaPrayer','starSpear',
 ];
 
 // The 24-card duelling deck the player shuffles each run.

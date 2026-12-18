@@ -1,8 +1,11 @@
-// Rendering for Emberfall Duels v3: painted title screen, moonlit
-// arena with both fighters, floating combat text, and end screens.
+// Rendering for Emberfall Duels v4: tower map, relic bar, shrines,
+// vaults, peddler, painted title, battle table and end screens.
 
 import { CARDS, ELEMENTS } from './cards.js';
 import { score } from './engine.js';
+import { MAP_NODES, MAP_EDGES, NODE_TYPES, nodeById } from './map.js';
+import { RELICS } from './relics.js';
+import { REST_CHOICES } from './rewards.js';
 import { cardArt, wardenArt, duelistArt, arenaArt } from './art.js';
 
 function esc(text) {
@@ -70,6 +73,23 @@ function embers(n = 26) {
   return `<div class="embers" aria-hidden="true">${out}</div>`;
 }
 
+export function relicBar(state) {
+  if (!state.relics || !state.relics.length) return '';
+  return `<div class="relic-bar" aria-label="Your relics">${state.relics.map(id => {
+    const r = RELICS[id];
+    return `<span class="relic-chip" title="${esc(r.name)} — ${esc(r.text)}"><i>${r.icon}</i>${esc(r.name)}</span>`;
+  }).join('')}<span class="gold-chip" title="Gold">◎ ${state.gold} gold</span></div>`;
+}
+
+function mapMini(state) {
+  if (!state.map) return '';
+  const cur = state.node;
+  return `<span class="map-mini" aria-label="Tower progress">${MAP_NODES.map(n => {
+    const cls = state.map.visited.includes(n.id) ? 'done' : cur && cur.id === n.id ? 'now' : '';
+    return `<i class="mini-node ${cls}" title="${esc(n.name)}">${NODE_TYPES[n.type].icon}</i>`;
+  }).join('')}</span>`;
+}
+
 export function renderTitle() {
   const showcase = ['wildfire', 'eclipse', 'inferno', 'starfall', 'phoenixGrace'];
   return `
@@ -77,18 +97,18 @@ export function renderTitle() {
     ${arenaArt()}${embers(30)}
     <div class="title-fighter title-warden" aria-hidden="true">${wardenArt(false)}</div>
     <div class="title-fighter title-duelist" aria-hidden="true">${duelistArt()}</div>
-    <p class="kicker">THREE DUELS · ONE RUN · ONE EMBER</p>
+    <p class="kicker">CLIMB THE THORN TOWER · ONE RUN · ONE EMBER</p>
     <h1>Emberfall<br><span>Duels</span></h1>
-    <p class="subtitle">A three-duel run through the briar: Sprite, Knight, then the Thorn Warden.
-      Draft a reward card after each win — your HP and deck carry through. Chain elements,
-      stack Burn and Poison, read every intent, and take the ember.</p>
+    <p class="subtitle">A roguelite climb up the moonlit Thorn Tower: choose your route through
+      battles, elites, rest shrines, treasure vaults and a peddler's shop. Draft cards,
+      collect relics, chain elements — and take the ember from the Thorn Warden on the roof.</p>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
     </div>
-    <button class="primary big" data-action="start">▶ &nbsp;Begin the run</button>
+    <button class="primary big" data-action="start">▶ &nbsp;Begin the climb</button>
     <div class="howto">
-      <div><strong>Three duels</strong><span>Sprite → Knight → Warden. HP carries over; mend 8 after each win.</span></div>
-      <div><strong>Draft rewards</strong><span>Pick 1 of 3 cards after duels one and two. Build your deck mid-run.</span></div>
+      <div><strong>Choose your route</strong><span>Branching tower map: battle, elite, shrine, vault or shop — risk for reward.</span></div>
+      <div><strong>Draft &amp; collect</strong><span>1-of-3 card drafts, 10 relics, gold and a peddler. Build your deck mid-run.</span></div>
       <div><strong>Chain elements</strong><span>Same element in a row: combo damage grows +2, +4, +6…</span></div>
       <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages. Read the intent, guard heavy turns.</span></div>
     </div>
@@ -105,12 +125,14 @@ export function renderBattle(state) {
   <section class="screen battle-screen">
     <header class="topbar">
       <span class="brand">✦ EMBERFALL DUELS</span>
-      <span class="run-pill" aria-label="Duel ${state.battle + 1} of ${state.battlesTotal}">Duel ${state.battle + 1}/${state.battlesTotal} ${[0,1,2].map(i=>`<i class="pip ${i < state.cleared ? 'done' : i === state.battle ? 'now' : '' }"></i>`).join('')}</span>
+      <span class="run-pill" aria-label="Tower floor">${state.node ? `Floor ${state.node.floor}/5 · ${esc(state.node.name)}` : 'The Thorn Tower'}</span>
+      ${mapMini(state)}
       <span class="turn-pill">Turn ${state.turn}</span>
       <span class="score-pill">Score ${score(state)}</span>
       ${state.combo >= 1 ? `<span class="combo-pill">Combo ×${state.combo + 1} · next damage +${(state.combo + 1) * 2}</span>` : ''}
       <button class="ghost" data-action="restart">↻ Restart (R)</button>
     </header>
+    ${relicBar(state)}
 
     <div class="arena">
       ${arenaArt()}${embers(18)}
@@ -163,7 +185,7 @@ export function renderEnd(state) {
   <section class="screen end-screen ${won ? 'win' : 'loss'}">
     ${arenaArt()}${embers(won ? 36 : 10)}
     <div class="end-fighter" aria-hidden="true">${won ? duelistArt() : wardenArt(true, state.enemy ? state.enemy.variant : 'warden')}</div>
-    <p class="kicker">${won ? 'RUN COMPLETE · THE EMBER IS YOURS' : 'THE BRIAR CLOSES'}</p>
+    <p class="kicker">${won ? 'TOWER CLIMBED · THE EMBER IS YOURS' : 'THE BRIAR CLOSES'}</p>
     <h1 class="end-title">${won ? '★ Victory!' : 'Defeat'}</h1>
     <p class="subtitle">${esc(state.message)}</p>
     <div class="end-stats">
@@ -172,21 +194,22 @@ export function renderEnd(state) {
       <div><strong>${state.played}</strong><span>Cards played</span></div>
       <div><strong>${state.damageDealt}</strong><span>Damage dealt</span></div>
       <div><strong>×${state.maxCombo + 1}</strong><span>Best combo</span></div>
-      <div><strong>${state.cleared}/${state.battlesTotal}</strong><span>Duels cleared</span></div>
-      <div><strong>${state.runDeck.length}</strong><span>Deck size</span></div>
+      <div><strong>${state.cleared} nodes</strong><span>Tower climbed</span></div>
+      <div><strong>${state.relics.length} relics · ${state.gold}◎</strong><span>Relics &amp; gold</span></div>
       <div><strong>${state.player.hp} ♥</strong><span>Your HP left</span></div>
     </div>
-    <button class="primary big" data-action="restart">↻ &nbsp;Run it again</button>
+    ${relicBar(state)}
+    <button class="primary big" data-action="restart">↻ &nbsp;Climb again</button>
     <p class="controls">Press R or Enter to play again</p>
   </section>`;
 }
 
 export function renderReward(state) {
-  const next = ['The Thorn Knight', 'The Thorn Warden'][state.battle] || 'the next foe';
+  const next = 'the tower map — choose your next route';
   return `
   <section class="screen reward-screen">
     ${arenaArt()}${embers(34)}
-    <p class="kicker">DUEL ${state.battle + 1} WON · DRAFT A REWARD</p>
+    <p class="kicker">SPOILS OF THE TOWER · DRAFT A REWARD</p>
     <h1 class="reward-title">Choose your spoils</h1>
     <p class="subtitle">${esc(state.message)} Next: <strong>${next}</strong>.
       Your HP (${state.player.hp}/${state.player.maxHp}) and deck (${state.runDeck.length} cards) carry on.</p>
@@ -197,12 +220,111 @@ export function renderReward(state) {
           <span class="reward-pick">Draft ${esc(CARDS[id].name)} · key ${i + 1}</span>
         </button>`).join('')}
     </div>
-    <p class="controls">Click a card or press 1–3 · the other two vanish into the briar</p>
+    <button class="ghost skip-draft" data-action="skip-draft">Skip the draft →</button>
+    <p class="controls">Click a card or press 1–3 · S skips · the other two vanish into the briar</p>
+  </section>`;
+}
+
+export function renderMap(state) {
+  const edges = Object.entries(MAP_EDGES).flatMap(([from, tos]) => tos.map(to => {
+    const a = nodeById(from), b = nodeById(to);
+    const lit = state.map.visited.includes(from) && (state.map.visited.includes(to) || state.map.available.includes(to));
+    return `<line x1="${a.x * 10}" y1="${a.y * 6.2}" x2="${b.x * 10}" y2="${b.y * 6.2}" class="map-edge ${lit ? 'lit' : ''}"/>`;
+  })).join('');
+  const nodes = MAP_NODES.map(n => {
+    const done = state.map.visited.includes(n.id);
+    const open = state.map.available.includes(n.id);
+    const t = NODE_TYPES[n.type];
+    return `<button class="map-node type-${n.type} ${done ? 'done' : ''} ${open ? 'open' : 'locked'}"
+      style="left:${n.x}%;top:${n.y}%" ${open ? `data-node="${n.id}"` : 'disabled'}
+      aria-label="${esc(n.name)}, ${t.label}${open ? ', reachable' : ''}" title="${esc(n.name)} — ${t.blurb}">
+      <span class="node-icon">${done ? '✓' : t.icon}</span>
+      <span class="node-name">${esc(n.name)}</span>
+      <span class="node-type">${t.label}</span>
+    </button>`;
+  }).join('');
+  return `
+  <section class="screen map-screen">
+    ${arenaArt()}${embers(24)}
+    <header class="topbar">
+      <span class="brand">✦ THE THORN TOWER</span>
+      <span class="turn-pill">♥ ${state.player.hp}/${state.player.maxHp}</span>
+      <span class="score-pill">Deck ${state.runDeck.length} cards</span>
+      <span class="score-pill">Score ${score(state)}</span>
+      <button class="ghost" data-action="restart">↻ Restart (R)</button>
+    </header>
+    ${relicBar(state)}
+    <p class="map-message">${esc(state.message)}</p>
+    <div class="tower-map" role="group" aria-label="Tower map, choose a glowing node">
+      <svg class="map-edges" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">${edges}</svg>
+      <div class="tower-spire" aria-hidden="true"></div>
+      ${nodes}
+    </div>
+    <p class="controls">Click a glowing node to climb · ⚔ battle · ♞ elite · ☾ rest shrine · ✦ treasure vault · ◎ peddler · ♜ boss</p>
+  </section>`;
+}
+
+export function renderRest(state) {
+  return `
+  <section class="screen reward-screen">
+    ${arenaArt()}${embers(20)}
+    <p class="kicker">REST SHRINE · ${esc(state.node ? state.node.name.toUpperCase() : '')}</p>
+    <h1 class="reward-title">Rest a while</h1>
+    <p class="subtitle">${esc(state.message)} Your HP: ${state.player.hp}/${state.player.maxHp}.</p>
+    ${relicBar(state)}
+    <div class="choice-row" role="group" aria-label="Rest choices">
+      ${REST_CHOICES.map((c, i) => `
+        <button class="choice-card" data-rest="${c.id}">
+          <span class="choice-icon">${c.icon}</span><strong>${c.name}</strong>
+          <span>${c.text}</span><span class="reward-pick">Choose · key ${i + 1}</span>
+        </button>`).join('')}
+    </div>
+  </section>`;
+}
+
+export function renderRelic(state) {
+  return `
+  <section class="screen reward-screen">
+    ${arenaArt()}${embers(34)}
+    <p class="kicker">TREASURE VAULT · CHOOSE A RELIC</p>
+    <h1 class="reward-title">Relics of the tower</h1>
+    <p class="subtitle">${esc(state.message)}</p>
+    ${relicBar(state)}
+    <div class="choice-row" role="group" aria-label="Choose one relic">
+      ${state.relicChoices.map((id, i) => { const r = RELICS[id]; return `
+        <button class="choice-card relic-choice" data-relic="${i}">
+          <span class="choice-icon big-icon">${r.icon}</span><strong>${esc(r.name)}</strong>
+          <span>${esc(r.text)}</span><span class="reward-pick">Take it · key ${i + 1}</span>
+        </button>`; }).join('')}
+    </div>
+  </section>`;
+}
+
+export function renderShop(state) {
+  return `
+  <section class="screen reward-screen">
+    ${arenaArt()}${embers(22)}
+    <p class="kicker">THE PEDDLER · ◎ ${state.gold} GOLD</p>
+    <h1 class="reward-title">Peddler's wares</h1>
+    <p class="subtitle">${esc(state.message)} HP ${state.player.hp}/${state.player.maxHp} · deck ${state.runDeck.length} cards.</p>
+    ${relicBar(state)}
+    <div class="shop-grid" role="group" aria-label="Shop items">
+      ${state.shopItems.map((item, i) => `
+        <button class="choice-card shop-item ${item.sold ? 'sold' : ''}" data-shop="${i}" ${item.sold || state.gold < item.price ? 'disabled' : ''}>
+          ${item.kind === 'card' ? cardFace(item.id, i, true, { static:true }) : `<span class="choice-icon big-icon">${item.kind === 'relic' ? RELICS[item.id].icon : '☾'}</span><strong>${esc(item.label)}</strong><span>${esc(item.blurb)}</span>`}
+          <span class="reward-pick">${item.sold ? 'Sold' : `◎ ${item.price} gold · key ${i + 1}`}</span>
+        </button>`).join('')}
+    </div>
+    <button class="primary" data-action="leave-shop">Leave &amp; climb on →</button>
   </section>`;
 }
 
 export function render(state) {
   if (state.screen === 'title') return renderTitle();
+  if (state.screen === 'map') return renderMap(state);
+  if (state.screen === 'rest') return renderRest(state);
+  if (state.screen === 'relic') return renderRelic(state);
+  if (state.screen === 'shop') return renderShop(state);
   if (state.screen === 'reward') return renderReward(state);
   if (state.screen === 'win' || state.screen === 'loss') return renderEnd(state);
   return renderBattle(state);

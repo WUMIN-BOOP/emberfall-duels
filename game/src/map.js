@@ -1,0 +1,56 @@
+// The Thorn Tower map for Emberfall Duels v4: a branching climb.
+// Five floors, eleven nodes — battles, an elite, rest shrines,
+// treasure vaults and a peddler's shop — ending at the Thorn Warden
+// on the moonlit roof. The player picks a route; HP, deck, relics
+// and gold carry along it. Pure data + reachability, no DOM.
+
+export const NODE_TYPES = {
+  battle:   { icon:'⚔', label:'Battle',   blurb:'A briar foe bars the stair.' },
+  elite:    { icon:'♞', label:'Elite',    blurb:'A champion. Richer spoils, sharper thorns.' },
+  rest:     { icon:'☾', label:'Rest shrine', blurb:'Mend wounds, or hone your strength.' },
+  treasure: { icon:'✦', label:'Treasure vault', blurb:'Choose one relic from the hoard.' },
+  shop:     { icon:'◎', label:'Peddler',  blurb:'Spend gold on cards, a relic, or mending.' },
+  boss:     { icon:'♜', label:'The Thorn Warden', blurb:'Lord of the briar, waiting on the roof.' },
+};
+
+// x/y are percentages on the tower face (y grows downward for layout).
+export const MAP_NODES = [
+  { id:'a', floor:1, type:'battle',   x:50, y:88, name:'Gate of Thorns',    foe:'sprite' },
+  { id:'b', floor:2, type:'battle',   x:24, y:70, name:'Ashen Stair',       foe:'revenant' },
+  { id:'c', floor:2, type:'rest',     x:50, y:70, name:'Moon Shrine' },
+  { id:'d', floor:2, type:'treasure', x:76, y:70, name:'Root Vault' },
+  { id:'e', floor:3, type:'elite',    x:24, y:52, name:'Knight\'s Landing', foe:'knight' },
+  { id:'f', floor:3, type:'shop',     x:50, y:52, name:'Peddler\'s Nook' },
+  { id:'g', floor:3, type:'battle',   x:76, y:52, name:'Venom Gallery',     foe:'revenant' },
+  { id:'h', floor:4, type:'rest',     x:28, y:34, name:'Ember Hearth' },
+  { id:'i', floor:4, type:'treasure', x:52, y:34, name:'Crown Vault' },
+  { id:'j', floor:4, type:'elite',    x:76, y:34, name:'Thorn Balcony',     foe:'knight' },
+  { id:'k', floor:5, type:'boss',     x:50, y:13, name:'Moonlit Roof',      foe:'warden' },
+];
+
+export const MAP_EDGES = {
+  a:['b','c','d'],
+  b:['e','f'], c:['e','f','g'], d:['f','g'],
+  e:['h','i'], f:['h','i','j'], g:['i','j'],
+  h:['k'], i:['k'], j:['k'], k:[],
+};
+
+export function nodeById(id) { return MAP_NODES.find(n => n.id === id); }
+
+export function newMap() {
+  return { current:null, visited:[], available:['a'], cleared:0 };
+}
+
+// After finishing the current node, the routes onward open up.
+export function advanceMap(map) {
+  if (map.current && !map.visited.includes(map.current)) {
+    map.visited.push(map.current);
+    map.cleared = map.visited.length;
+  }
+  map.available = map.current ? [...(MAP_EDGES[map.current] || [])] : ['a'];
+  return map.available;
+}
+
+export function floorLabel(node) {
+  return node ? `Floor ${node.floor}/5 · ${node.name}` : 'The Thorn Tower';
+}

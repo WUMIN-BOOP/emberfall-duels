@@ -1,17 +1,22 @@
-// Pure engine for Emberfall Duels v3: a three-duel roguelite run.
-// Beat the Briar Sprite, draft a reward card, face the Thorn Knight,
-// draft again, then the two-phase Thorn Warden — HP and your growing
-// deck carry through. Turns, telegraphed intent, status effects
-// (Burn / Poison / Weaken / Strength) and scaling element combos.
-// No DOM here.
+// Pure engine for Emberfall Duels v4: climb the Thorn Tower.
+// Pick a route on the branching map (battles, elites, rest shrines,
+// treasure vaults, a peddler's shop), draft cards, collect relics,
+// and face the two-phase Thorn Warden on the moonlit roof. HP, deck,
+// relics and gold carry along the route. Turns, telegraphed intent,
+// status effects and scaling element combos. No DOM here.
 
-import { CARDS, DECK_RECIPE, REWARD_POOL } from './cards.js';
+import { CARDS, DECK_RECIPE } from './cards.js';
+import { MAP_NODES, nodeById, newMap, advanceMap } from './map.js';
+import { RELICS, hasRelic, rollRelicChoices } from './relics.js';
+import { goldForWin, rollDraft, rollVault, rollShop } from './rewards.js';
 
-export const ENEMIES = [
-  { name:'The Briar Sprite', title:'Duel I · Keeper of the gate', hp:52, variant:'sprite', power:0 },
-  { name:'The Thorn Knight', title:'Duel II · Champion of the hedge', hp:74, variant:'knight', power:2 },
-  { name:'The Thorn Warden', title:'Final duel · Lord of the briar', hp:96, variant:'warden', power:4 },
-];
+export const FOES = {
+  sprite:   { name:'The Briar Sprite',   title:'Keeper of the gate',       hp:52,  variant:'sprite', power:0 },
+  revenant: { name:'The Briar Revenant', title:'Warden of the gallery',    hp:76,  variant:'knight', power:4 },
+  knight:   { name:'The Thorn Knight',   title:'Champion of the hedge',    hp:94,  variant:'knight', power:5 },
+  warden:   { name:'The Thorn Warden',   title:'Lord of the briar',        hp:120, variant:'warden', power:6 },
+};
+export const ENEMIES = [FOES.sprite, FOES.knight, FOES.warden];
 
 export function makeRng(seed) {
   let s = (seed >>> 0) || 1;
@@ -56,7 +61,9 @@ export function newGame(seed = Date.now() % 2147483647) {
   const rng = makeRng(seed);
   const state = {
     screen:'title', seed, rng,
-    battle:0, battlesTotal:ENEMIES.length, cleared:0,
+    battle:0, battlesTotal:5, cleared:0,
+    map:newMap(), node:null, gold:60, relics:['emberCharm'], relicChoices:[],
+    shopItems:[], lastGold:0, phoenixUsed:false, firstEmberUsed:false,
     runDeck:[...DECK_RECIPE], drafted:[],
     turn:1, energy:3, maxEnergy:3,
     player:{ name:'You, the Ember Duelist', hp:36, maxHp:36, shield:0, burn:0, strength:0 },
@@ -67,54 +74,140 @@ export function newGame(seed = Date.now() % 2147483647) {
     message:'', log:[], busy:false, lastPlayed:null, fx:[], enraged:false,
     rewardChoices:[],
   };
-  setupBattle(state, 0);
+  state.message = 'The Thorn Tower rises through the moonlight. Choose your route up.';
   return state;
 }
 
-// Start duel `index` of the run: fresh foe, reshuffled run deck,
-// player HP / Strength / drafted cards carry over.
-export function setupBattle(state, index) {
-  const def = ENEMIES[index];
-  state.battle = index;
-  state.turn = 1; state.energy = 3; state.maxEnergy = 3;
-  state.enemy = { name:def.name, title:def.title, variant:def.variant, power:def.power,
+// Start the duel at a map node: fresh foe, reshuffled run deck,
+// player HP / Strength / relics / drafted cards carry over.
+export function setupBattle(state, node) {
+  const def = FOES[node.foe];
+  state.node = node;
+  state.battle = node.floor - 1;
+  state.turn = 1; state.maxEnergy = 3;
+  state.energy = 3 + (hasRelic(state, 'briarBoots') ? 1 : 0);
+  state.enemy = { name:def.name, title:`Floor ${node.floor} · ${def.title}`, variant:def.variant, power:def.power,
     hp:def.hp, maxHp:def.hp, shield:0, burn:0, poison:0, handSize:5 };
-  state.player.shield = 0; state.player.burn = 0;
+  state.player.shield = hasRelic(state, 'tidePearl') ? 8 : 0;
+  state.player.burn = 0;
   state.deck = shuffle(state.runDeck, state.rng);
   state.hand = []; state.discard = [];
   state.intent = intentForTurn(1, false, def.power);
   state.weakened = 0; state.lastElement = null; state.combo = 0;
   state.lastPlayed = null; state.fx = []; state.enraged = false;
-  state.message = index === 0
-    ? 'The Briar Sprite bars the gate. Play a card, or end your turn.'
-    : index === 1
+  state.firstEmberUsed = false;
+  state.message = node.type === 'boss'
+    ? 'The Thorn Warden rises on the moonlit roof. Take the ember, or feed the hedge.'
+    : node.type === 'elite'
       ? 'The Thorn Knight salutes — then levels a lance of living briar.'
-      : 'The Thorn Warden rises. Take the ember, or feed the hedge.';
-  drawCards(state, 5);
+      : `${def.name} bars the way at ${node.name}. Play a card, or end your turn.`;
+  drawCards(state, 5 + (hasRelic(state, 'starCompass') ? 1 : 0));
   return state;
 }
 
-// After a won duel (not the last): offer 3 draft choices.
-export function rollRewards(state) {
-  const pool = shuffle(REWARD_POOL, state.rng);
-  state.rewardChoices = pool.slice(0, 3);
-  return state.rewardChoices;
+// --- tower route: pick a reachable node and enter it ---
+export function chooseNode(state, id) {
+  if (state.screen !== 'map' || !state.map.available.includes(id)) return null;
+  const node = nodeById(id);
+  state.map.current = id;
+  state.node = node;
+  if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') {
+    setupBattle(state, node);
+    state.screen = 'battle';
+  } else if (node.type === 'rest') {
+    state.screen = 'rest';
+    state.message = `A quiet shrine at ${node.name}. Mend, hone, or study?`;
+  } else if (node.type === 'treasure') {
+    state.screen = 'relic';
+    rollVault(state, shuffle);
+    state.message = `The ${node.name} hoard glitters. Choose one relic.`;
+  } else if (node.type === 'shop') {
+    state.screen = 'shop';
+    rollShop(state, shuffle);
+    state.message = 'The peddler bows. "Cards, curios, mending — gold talks, duelist."';
+  }
+  state.log.push(`Climbed to ${node.name} (floor ${node.floor}).`);
+  return node;
 }
 
+function backToMap(state, message) {
+  advanceMap(state.map);
+  state.cleared = state.map.cleared;
+  state.screen = 'map';
+  state.message = message;
+}
+
+export function chooseRest(state, choice) {
+  if (state.screen !== 'rest') return null;
+  if (choice === 'mend') {
+    const amount = 14 + (hasRelic(state, 'moonChalice') ? 6 : 0);
+    const healed = Math.min(amount, state.player.maxHp - state.player.hp);
+    state.player.hp += healed;
+    backToMap(state, `You mend ${healed} HP beneath the shrine. The tower waits above.`);
+  } else if (choice === 'hone') {
+    state.player.strength += 1;
+    backToMap(state, 'You hone your edge: +1 Strength for the rest of the climb.');
+  } else if (choice === 'study') {
+    rollDraft(state, shuffle);
+    state.screen = 'reward';
+    state.message = 'By shrine-light you study three cards. Draft one into your deck.';
+  } else return null;
+  return choice;
+}
+
+export function chooseRelic(state, index) {
+  if (state.screen !== 'relic') return null;
+  const id = state.relicChoices[index];
+  if (!id) return null;
+  gainRelic(state, id);
+  state.relicChoices = [];
+  backToMap(state, `${RELICS[id].name} is yours — ${RELICS[id].text}`);
+  return id;
+}
+
+export function gainRelic(state, id) {
+  if (!state.relics.includes(id)) state.relics.push(id);
+  if (id === 'wardenKey') state.player.strength += 1;
+  state.log.push(`Gained relic ${RELICS[id].name}.`);
+}
+
+export function buyShopItem(state, index) {
+  if (state.screen !== 'shop') return null;
+  const item = state.shopItems[index];
+  if (!item || item.sold || state.gold < item.price) return 'cannot';
+  state.gold -= item.price;
+  item.sold = true;
+  if (item.kind === 'card') { state.runDeck.push(item.id); state.drafted.push(item.id); }
+  else if (item.kind === 'relic') gainRelic(state, item.id);
+  else if (item.kind === 'heal') {
+    const healed = Math.min(12, state.player.maxHp - state.player.hp);
+    state.player.hp += healed;
+  }
+  state.message = `Bought ${item.label} for ${item.price} gold. ${state.gold} gold left.`;
+  return item;
+}
+
+export function leaveShop(state) {
+  if (state.screen !== 'shop') return null;
+  backToMap(state, 'You leave the peddler counting coins. Upward.');
+  return true;
+}
+
+// After a won duel: draft 1 of 3 (or skip with index -1), then map.
 export function chooseReward(state, index) {
   if (state.screen !== 'reward') return null;
-  const id = state.rewardChoices[index];
-  if (!id) return null;
-  state.runDeck.push(id);
-  state.drafted.push(id);
-  const healed = Math.min(8, state.player.maxHp - state.player.hp);
-  state.player.hp += healed;
+  const id = index >= 0 ? state.rewardChoices[index] : null;
+  if (index >= 0 && !id) return null;
+  let note = 'You skip the draft and travel light.';
+  if (id) {
+    state.runDeck.push(id);
+    state.drafted.push(id);
+    note = `${CARDS[id].name} joins your deck.`;
+  }
   state.rewardChoices = [];
-  setupBattle(state, state.battle + 1);
-  state.screen = 'battle';
-  state.message = `${CARDS[id].name} joins your deck. You mend ${healed} HP. ${state.message}`;
-  state.log.push(`Drafted ${CARDS[id].name}; healed ${healed}.`);
-  return id;
+  backToMap(state, `${note} Choose your next route up the tower.`);
+  state.log.push(note);
+  return id || 'skipped';
 }
 
 export function drawCards(state, count) {
@@ -143,20 +236,37 @@ function dealDamage(state, target, amount, fxKind = 'hit') {
 
 function checkEnd(state) {
   if (state.enemy.hp <= 0) {
-    state.cleared = state.battle + 1;
-    if (state.battle >= ENEMIES.length - 1) {
+    const node = state.node;
+    state.lastGold = goldForWin(state, node ? node.type : 'battle');
+    state.gold += state.lastGold;
+    if (node && node.type === 'boss') {
+      advanceMap(state.map);
+      state.cleared = state.map.cleared;
       state.screen = 'win';
-      state.message = 'The Thorn Warden bows. Three duels won — the ember is yours.';
+      state.message = 'The Thorn Warden bows on the moonlit roof. The tower is climbed — the ember is yours.';
     } else {
+      let relicNote = '';
+      if (node && node.type === 'elite') {
+        const prize = rollRelicChoices(state, shuffle)[0];
+        if (prize) { gainRelic(state, prize); relicNote = ` Elite spoils: ${RELICS[prize].name}!`; }
+      }
       state.screen = 'reward';
-      rollRewards(state);
-      state.message = `${state.enemy.name} yields! Draft one card for your deck — you also mend 8 HP.`;
+      rollDraft(state, shuffle);
+      state.message = `${state.enemy.name} yields! +${state.lastGold} gold.${relicNote} Draft one card, or skip.`;
     }
     return true;
   }
   if (state.player.hp <= 0) {
+    if (hasRelic(state, 'phoenixFeather') && !state.phoenixUsed) {
+      state.phoenixUsed = true;
+      state.player.hp = 10;
+      state.player.shield = 6;
+      state.log.push('The Phoenix Feather flares — you rise at 10 HP!');
+      state.message = 'The Phoenix Feather flares — you rise at 10 HP!';
+      return false;
+    }
     state.screen = 'loss';
-    state.message = `The briar closes over the table in duel ${state.battle + 1}. The ember stays — this time.`;
+    state.message = `The briar closes over ${state.node ? state.node.name : 'the tower'}. The ember stays — this time.`;
     return true;
   }
   if (!state.enraged && state.enemy.variant === 'warden' && state.enemy.hp <= state.enemy.maxHp / 2) {
@@ -186,11 +296,13 @@ export function playCard(state, index) {
   state.combo = sameElement ? state.combo + 1 : 0;
   state.maxCombo = Math.max(state.maxCombo, state.combo);
   const damaging = ['damage','surge','weaken','frost','multi','inferno'].includes(card.kind);
-  const comboBonus = state.combo >= 1 && damaging ? state.combo * 2 : 0;
+  const comboBonus = state.combo >= 1 && damaging ? state.combo * (2 + (hasRelic(state, 'ashCrown') ? 1 : 0)) : 0;
+  const charmBonus = damaging && card.element === 'ember' && hasRelic(state, 'emberCharm') && !state.firstEmberUsed ? 3 : 0;
+  if (card.element === 'ember') state.firstEmberUsed = true;
   const str = damaging ? state.player.strength : 0;
 
   let event = '';
-  const hitOnce = (amount) => dealDamage(state, state.enemy, amount + comboBonus + str);
+  const hitOnce = (amount) => dealDamage(state, state.enemy, amount + comboBonus + str + charmBonus);
   if (card.kind === 'damage' || card.kind === 'surge') {
     let amount = card.value;
     if (card.kind === 'surge' && state.lastElement === 'ember') amount += 7;
@@ -199,7 +311,7 @@ export function playCard(state, index) {
     event = `${card.name} hits for ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`;
   } else if (card.kind === 'multi') {
     let total = 0;
-    for (let i = 0; i < 3; i++) { const h = dealDamage(state, state.enemy, card.value + str + (i === 0 ? comboBonus : 0)); total += h.through; }
+    for (let i = 0; i < 3; i++) { const h = dealDamage(state, state.enemy, card.value + str + (i === 0 ? comboBonus + charmBonus : 0)); total += h.through; }
     state.damageDealt += total;
     event = `${card.name}: three comets land for ${total} total.`;
   } else if (card.kind === 'inferno') {
@@ -226,7 +338,7 @@ export function playCard(state, index) {
     drawCards(state, card.value);
     event = `${card.name}: draw ${card.value}.`;
   } else if (card.kind === 'heal') {
-    const healed = Math.min(card.value, state.player.maxHp - state.player.hp);
+    const healed = Math.min(card.value + (hasRelic(state, 'moonChalice') ? 3 : 0), state.player.maxHp - state.player.hp);
     state.player.hp += healed;
     state.player.shield += 5;
     state.fx.push({ side:'player', text:`+${healed} HP`, kind:'heal' });
@@ -236,9 +348,9 @@ export function playCard(state, index) {
     state.fx.push({ side:'enemy', text:`Burn ${state.enemy.burn}`, kind:'burn' });
     event = `${card.name}: Foe gains ${card.value} Burn.`;
   } else if (card.kind === 'poison') {
-    state.enemy.poison += card.value;
+    state.enemy.poison += card.value + (hasRelic(state, 'thornIdol') ? 1 : 0);
     state.fx.push({ side:'enemy', text:`Poison ${state.enemy.poison}`, kind:'poison' });
-    event = `${card.name}: Foe gains ${card.value} Poison — it never fades.`;
+    event = `${card.name}: Foe gains ${card.value + (hasRelic(state, 'thornIdol') ? 1 : 0)} Poison — it never fades.`;
   } else if (card.kind === 'energy') {
     state.energy += 1;
     drawCards(state, 1);
@@ -248,7 +360,7 @@ export function playCard(state, index) {
     state.fx.push({ side:'player', text:`Strength ${state.player.strength}`, kind:'power' });
     event = `${card.name}: +${card.value} Strength. Every damage card hits harder.`;
   } else if (card.kind === 'phoenix') {
-    const healed = Math.min(card.value, state.player.maxHp - state.player.hp);
+    const healed = Math.min(card.value + (hasRelic(state, 'moonChalice') ? 3 : 0), state.player.maxHp - state.player.hp);
     state.player.hp += healed;
     state.energy += 1;
     drawCards(state, 1);
@@ -275,7 +387,7 @@ export function endTurn(state) {
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
   }
   if (state.enemy.poison > 0) {
-    const hit = dealDamage(state, state.enemy, state.enemy.poison, 'poison');
+    const hit = dealDamage(state, state.enemy, state.enemy.poison + (hasRelic(state, 'thornIdol') ? 2 : 0), 'poison');
     events.push(`Poison ticks for ${hit.through} on your foe.`);
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
   }
@@ -288,7 +400,7 @@ export function endTurn(state) {
 
   const intent = state.intent;
   if (intent.kind === 'attack' || intent.kind === 'hex' || intent.kind === 'drain') {
-    const amount = Math.max(0, intent.value - state.weakened);
+    const amount = Math.max(0, intent.value - state.weakened - (state.enemy.variant === 'warden' && hasRelic(state, 'wardenKey') ? 2 : 0));
     const hit = dealDamage(state, state.player, amount);
     events.push(`${state.enemy.name}: ${intent.label} — you take ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`);
     if (intent.kind === 'hex') { state.player.burn += 2; events.push('You gain 2 Burn.'); }
@@ -316,6 +428,7 @@ export function endTurn(state) {
   state.intent = intentForTurn(state.turn, state.enraged, state.enemy.power);
   state.lastElement = null;
   state.combo = 0;
+  state.firstEmberUsed = false;
   drawCards(state, 5);
   state.message = events.join(' ') || 'A new turn. Your foe waits.';
   state.log.push(...events);
@@ -323,7 +436,7 @@ export function endTurn(state) {
 }
 
 export function score(state) {
-  const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40 + state.cleared * 400;
+  const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40 + state.cleared * 400 + state.relics.length * 150 + state.gold * 2;
   const winBonus = state.screen === 'win' ? 800 + state.player.hp * 15 : 0;
   const speedBonus = state.screen === 'win' ? Math.max(0, (12 - state.turn) * 25) : 0;
   return base + winBonus + speedBonus;
