@@ -44,3 +44,37 @@ export function playSound(name) {
     // Sound is decoration; never let it break a duel.
   }
 }
+
+// Optional background music: a slow pentatonic loop synthesized with
+// WebAudio (no files, no network). Off by default; M toggles it.
+let musicTimer = null;
+let musicStep = 0;
+const MELODY = [220, 261.63, 329.63, 392, 329.63, 261.63, 196, 261.63,
+                174.61, 220, 261.63, 329.63, 293.66, 220, 196, 164.81];
+const BASS = [110, 87.31, 98, 82.41];
+
+export function isMusicOn() { return musicTimer !== null; }
+
+export function toggleMusic() {
+  try {
+    if (musicTimer) {
+      clearInterval(musicTimer);
+      musicTimer = null;
+      return false;
+    }
+    ensureContext();
+    const playStep = () => {
+      const note = MELODY[musicStep % MELODY.length];
+      tone(note, 0, 0.85, 'triangle', 0.045);
+      if (musicStep % 4 === 0) tone(BASS[(musicStep / 4) % BASS.length], 0, 1.8, 'sine', 0.05);
+      if (musicStep % 8 === 4) tone(note * 2, 0.22, 0.5, 'sine', 0.018);
+      musicStep += 1;
+    };
+    playStep();
+    musicTimer = setInterval(playStep, 460);
+    return true;
+  } catch {
+    musicTimer = null;
+    return false;
+  }
+}

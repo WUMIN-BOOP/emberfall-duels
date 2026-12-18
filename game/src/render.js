@@ -1,8 +1,10 @@
-// Rendering for Emberfall Duels v4: tower map, relic bar, shrines,
-// vaults, peddler, painted title, battle table and end screens.
+// Rendering for Emberfall Duels v5: painted title with difficulty
+// select and feature badges, tower map, relic bar, shrines, vaults,
+// peddler, whispering-door events, forge / card-removal pickers,
+// deck / help / achievements overlays, battle table and end screens.
 
 import { CARDS, ELEMENTS } from './cards.js';
-import { score } from './engine.js';
+import { score, DIFFICULTIES, ACHIEVEMENTS, effValue } from './engine.js';
 import { MAP_NODES, MAP_EDGES, NODE_TYPES, nodeById } from './map.js';
 import { RELICS } from './relics.js';
 import { REST_CHOICES } from './rewards.js';
@@ -18,18 +20,22 @@ export function cardFace(id, index, playable, opts = {}) {
   const card = CARDS[id];
   const el = ELEMENTS[card.element];
   const tag = opts.static ? 'div' : 'button';
+  const up = opts.up || 0;
+  const value = opts.state ? effValue(opts.state, card) : card.value;
+  const name = up ? `${card.name}+${up}` : card.name;
+  const text = value !== card.value ? card.text.replace(String(card.value), String(value)) : card.text;
   return `
-  <${tag} class="card ${el.className} rarity-${card.rarity.toLowerCase()} ${playable ? 'playable' : 'dim'}"
+  <${tag} class="card ${el.className} rarity-${card.rarity.toLowerCase()} ${playable ? 'playable' : 'dim'} ${up ? 'upgraded' : ''}"
           ${opts.static ? '' : `data-play="${index}" ${playable ? '' : 'aria-disabled="true"'}`}
-          aria-label="${esc(card.name)}, cost ${card.cost}, ${esc(card.text)}">
+          aria-label="${esc(name)}, cost ${card.cost}, ${esc(text)}">
     <span class="card-top">
       <span class="cost" title="Energy cost">${card.cost}</span>
-      <span class="card-name">${esc(card.name)}</span>
+      <span class="card-name">${esc(name)}</span>
       <span class="element" title="${el.label}">${el.glyph}</span>
     </span>
-    <span class="card-art">${cardArt(card)}<span class="art-value">${card.value}</span></span>
-    <span class="card-type">${el.label} · ${esc(card.rarity)}</span>
-    <span class="card-text">${esc(card.text)}</span>
+    <span class="card-art">${cardArt(card)}<span class="art-value">${value}</span></span>
+    <span class="card-type">${el.label} · ${esc(card.rarity)}${up ? ' · Forged' : ''}</span>
+    <span class="card-text">${esc(text)}</span>
     <span class="card-flavor">${esc(card.flavor)}</span>
     ${opts.static ? '' : `<span class="card-key">${index + 1}</span>`}
   </${tag}>`;
@@ -46,6 +52,7 @@ function badges(who, isPlayer) {
   if (who.burn > 0) out += `<span class="badge burn">▲ Burn ${who.burn}</span>`;
   if (who.poison > 0) out += `<span class="badge poison">◆ Poison ${who.poison}</span>`;
   if (isPlayer && who.strength > 0) out += `<span class="badge strength">✦ Strength ${who.strength}</span>`;
+  if (isPlayer && who.curse > 0) out += `<span class="badge curse">? Cursed −1 Energy</span>`;
   return out;
 }
 
@@ -78,7 +85,56 @@ export function relicBar(state) {
   return `<div class="relic-bar" aria-label="Your relics">${state.relics.map(id => {
     const r = RELICS[id];
     return `<span class="relic-chip" title="${esc(r.name)} — ${esc(r.text)}"><i>${r.icon}</i>${esc(r.name)}</span>`;
-  }).join('')}<span class="gold-chip" title="Gold">◎ ${state.gold} gold</span></div>`;
+  }).join('')}<span class="gold-chip" title="Gold">◎ ${state.gold} gold</span>
+  <span class="util-bar">
+    <button class="ghost util" data-action="deck" title="View your deck (D)">▦ Deck ${state.runDeck.length} (D)</button>
+    <button class="ghost util" data-action="achievements" title="Achievements (A)">★ ${state.achievements.length}/${ACHIEVEMENTS.length} (A)</button>
+    <button class="ghost util" data-action="help" title="How to play (H)">? Help (H)</button>
+    <button class="ghost util" data-action="music" title="Toggle music (M)">${state.musicOn ? '♪ Music on' : '♪ Music (M)'}</button>
+  </span></div>`;
+}
+
+function achievementChips(state) {
+  if (!state.achievements.length) return '';
+  return `<div class="ach-row" aria-label="Achievements unlocked">${state.achievements.map(id => {
+    const a = ACHIEVEMENTS.find(x => x.id === id);
+    return a ? `<span class="ach-chip" title="${esc(a.text)}">${a.icon} ${esc(a.name)}</span>` : '';
+  }).join('')}</div>`;
+}
+
+// Deck viewer / help / achievements overlays (D / H / A, Esc closes).
+export function renderOverlay(state) {
+  if (!state.overlay) return '';
+  let body = '';
+  if (state.overlay === 'deck') {
+    const counts = {};
+    for (const id of state.runDeck) counts[id] = (counts[id] || 0) + 1;
+    const ids = Object.keys(counts).sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
+    body = `<h2>Your deck — ${state.runDeck.length} cards</h2>
+      <p class="overlay-sub">Drafted, forged and thinned by your route up the tower.</p>
+      <div class="deck-grid">${ids.map(id => `<div class="deck-cell">${cardFace(id, 0, true, { static:true, state, up:(state.upgraded||{})[id] || 0 })}<span class="deck-count">×${counts[id]}</span></div>`).join('')}</div>`;
+  } else if (state.overlay === 'achievements') {
+    body = `<h2>Achievements — ${state.achievements.length}/${ACHIEVEMENTS.length}</h2>
+      <p class="overlay-sub">Unlocked live during the climb. Each is worth +120 score.</p>
+      <div class="ach-grid">${ACHIEVEMENTS.map(a => {
+        const got = state.achievements.includes(a.id);
+        return `<div class="ach-card ${got ? 'got' : 'locked'}"><span class="ach-icon">${got ? a.icon : '?'}</span><strong>${esc(a.name)}</strong><span>${esc(a.text)}</span></div>`;
+      }).join('')}</div>`;
+  } else if (state.overlay === 'help') {
+    body = `<h2>How to climb</h2>
+      <div class="help-grid">
+        <div><strong>The route</strong><span>Pick glowing map nodes: ⚔ battle · ♞ elite · ☾ rest shrine · ✦ vault · ◎ peddler · ? event · ♜ boss. HP, deck, relics and gold carry up.</span></div>
+        <div><strong>Duels</strong><span>Click a card or press 1–7. E ends the turn. The intent pill telegraphs the foe's next move — guard heavy turns.</span></div>
+        <div><strong>Element combos</strong><span>Play the same element in a row: damage cards gain +2, +4, +6… Prism Fall pays +3 per element type played this turn.</span></div>
+        <div><strong>New tricks</strong><span>Echo repeats your last card · Exhaust cards are huge but gone for the duel · Retain keeps your hand · Shield Strike turns Shield into damage · Ash Pact discards to draw.</span></div>
+        <div><strong>Build your deck</strong><span>Draft 1 of 3 after duels, forge-upgrade at shrines, buy removals from the peddler, gamble at whispering doors.</span></div>
+        <div><strong>Keys</strong><span>1–7 play · E end turn · D deck · H help · A achievements · M music · R restart · Esc closes panels.</span></div>
+      </div>`;
+  }
+  return `<div class="overlay" role="dialog" aria-modal="true">
+    <div class="overlay-panel">${body}
+      <button class="primary overlay-close" data-action="close-overlay">Close (Esc)</button>
+    </div></div>`;
 }
 
 function mapMini(state) {
@@ -90,8 +146,9 @@ function mapMini(state) {
   }).join('')}</span>`;
 }
 
-export function renderTitle() {
-  const showcase = ['wildfire', 'eclipse', 'inferno', 'starfall', 'phoenixGrace'];
+export function renderTitle(state) {
+  const showcase = ['supernova', 'prismFall', 'wildfire', 'frozenMirror', 'eclipse'];
+  const difficulty = (state && state.difficulty) || 'standard';
   return `
   <section class="screen title-screen">
     ${arenaArt()}${embers(30)}
@@ -100,19 +157,28 @@ export function renderTitle() {
     <p class="kicker">CLIMB THE THORN TOWER · ONE RUN · ONE EMBER</p>
     <h1>Emberfall<br><span>Duels</span></h1>
     <p class="subtitle">A roguelite climb up the moonlit Thorn Tower: choose your route through
-      battles, elites, rest shrines, treasure vaults and a peddler's shop. Draft cards,
-      collect relics, chain elements — and take the ember from the Thorn Warden on the roof.</p>
+      battles, elites, shrines, vaults, a peddler and whispering doors. Draft, forge and thin
+      your deck, collect relics, chain elements — and take the ember from the Thorn Warden.</p>
+    <div class="feature-badges" aria-label="Game features">
+      <span>48 cards</span><span>7 foes</span><span>10 relics</span><span>branching tower</span>
+      <span>events &amp; forge</span><span>8 achievements</span><span>3 difficulties</span>
+    </div>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
+    </div>
+    <div class="difficulty-row" role="group" aria-label="Choose difficulty">
+      ${Object.values(DIFFICULTIES).map(d => `<button class="difficulty ${d.id === difficulty ? 'selected' : ''}"
+        data-difficulty="${d.id}" aria-pressed="${d.id === difficulty}">
+        <strong>${d.label}</strong><span>${esc(d.blurb)}</span></button>`).join('')}
     </div>
     <button class="primary big" data-action="start">▶ &nbsp;Begin the climb</button>
     <div class="howto">
       <div><strong>Choose your route</strong><span>Branching tower map: battle, elite, shrine, vault or shop — risk for reward.</span></div>
-      <div><strong>Draft &amp; collect</strong><span>1-of-3 card drafts, 10 relics, gold and a peddler. Build your deck mid-run.</span></div>
-      <div><strong>Chain elements</strong><span>Same element in a row: combo damage grows +2, +4, +6…</span></div>
-      <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages. Read the intent, guard heavy turns.</span></div>
+      <div><strong>Draft, forge, thin</strong><span>1-of-3 drafts, shrine forge upgrades, peddler card removal, 10 relics.</span></div>
+      <div><strong>Chain elements</strong><span>Same element in a row: combo damage grows +2, +4, +6… Echo, Exhaust, Retain tricks.</span></div>
+      <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages: Thorn Novas shatter your Shield. Read the intent.</span></div>
     </div>
-    <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · R restarts</p>
+    <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · D deck · H help · A achievements · M music · R restarts</p>
   </section>`;
 }
 
@@ -120,16 +186,20 @@ export function renderBattle(state) {
   const energyOrbs = Array.from({ length: state.maxEnergy }, (_, i) =>
     `<span class="orb ${i < state.energy ? 'full' : 'spent'}">◆</span>`).join('');
   const last = state.lastPlayed ? CARDS[state.lastPlayed] : null;
-  const intentDanger = ['attack','hex','drain'].includes(state.intent.kind) && state.intent.value >= 15;
+  const intentDanger = ['attack','hex','drain','curse','nova','flurry'].includes(state.intent.kind)
+    && (state.intent.kind === 'flurry' ? state.intent.value * 3 : state.intent.value) >= 15;
+  const enemyStruck = state.fx.some(f => f.side === 'enemy' && f.kind === 'hit');
+  const playerStruck = state.fx.some(f => f.side === 'player' && f.kind === 'hit');
   return `
   <section class="screen battle-screen">
     <header class="topbar">
       <span class="brand">✦ EMBERFALL DUELS</span>
       <span class="run-pill" aria-label="Tower floor">${state.node ? `Floor ${state.node.floor}/5 · ${esc(state.node.name)}` : 'The Thorn Tower'}</span>
       ${mapMini(state)}
+      <span class="turn-pill diff-${state.difficulty}">${DIFFICULTIES[state.difficulty].label}</span>
       <span class="turn-pill">Turn ${state.turn}</span>
       <span class="score-pill">Score ${score(state)}</span>
-      ${state.combo >= 1 ? `<span class="combo-pill">Combo ×${state.combo + 1} · next damage +${(state.combo + 1) * 2}</span>` : ''}
+      ${state.combo >= 1 ? `<span class="combo-pill">Combo ×${state.combo + 1} · +${(state.combo + 1) * 2} dmg</span>` : ''}
       <button class="ghost" data-action="restart">↻ Restart (R)</button>
     </header>
     ${relicBar(state)}
@@ -137,7 +207,7 @@ export function renderBattle(state) {
     <div class="arena">
       ${arenaArt()}${embers(18)}
       <div class="fighter-side enemy-side">
-        <div class="portrait enemy-portrait ${state.enraged ? 'enraged' : ''}">${wardenArt(state.enraged, state.enemy.variant)}${fxFloaters(state, 'enemy')}</div>
+        <div class="portrait enemy-portrait ${state.enraged ? 'enraged' : ''} ${enemyStruck ? 'struck' : ''}">${wardenArt(state.enraged, state.enemy.variant)}${fxFloaters(state, 'enemy')}</div>
         <div class="fighter-card">
           <div class="fighter-name">${esc(state.enemy.name)} <span class="fighter-title">${esc(state.enemy.title)}</span>${state.enraged ? ' <span class="enrage-tag">ENRAGED</span>' : ''}</div>
           <div class="fighter-stats">${hpBar(state.enemy, false)}</div>
@@ -151,7 +221,7 @@ export function renderBattle(state) {
       <div class="arena-center">
         <div class="pile"><span class="pile-card">✦</span><span>Deck<br><strong>${state.deck.length}</strong></span></div>
         <div class="center-stage">
-          ${last ? `<div class="played-slot">${cardFace(state.lastPlayed, 0, true, { static:true })}</div>`
+          ${last ? `<div class="played-slot">${cardFace(state.lastPlayed, 0, true, { static:true, state, up:(state.upgraded||{})[state.lastPlayed] || 0 })}</div>`
                  : '<div class="played-empty">Play a card<br>onto the table</div>'}
           <p class="message">${esc(state.message)}</p>
         </div>
@@ -159,7 +229,7 @@ export function renderBattle(state) {
       </div>
 
       <div class="fighter-side player-side">
-        <div class="portrait player-portrait">${duelistArt()}${fxFloaters(state, 'player')}</div>
+        <div class="portrait player-portrait ${playerStruck ? 'struck' : ''}">${duelistArt()}${fxFloaters(state, 'player')}</div>
         <div class="fighter-card">
           <div class="fighter-name">${esc(state.player.name)}</div>
           <div class="fighter-stats">${hpBar(state.player, true)}</div>
@@ -173,7 +243,7 @@ export function renderBattle(state) {
     </div>
 
     <div class="hand" aria-label="Your hand">
-      ${state.hand.map((id, i) => cardFace(id, i, CARDS[id].cost <= state.energy)).join('')
+      ${state.hand.map((id, i) => cardFace(id, i, CARDS[id].cost <= state.energy, { state, up:(state.upgraded||{})[id] || 0 })).join('')
         || '<p class="empty-hand">No cards in hand — end the turn to draw.</p>'}
     </div>
   </section>`;
@@ -196,8 +266,9 @@ export function renderEnd(state) {
       <div><strong>×${state.maxCombo + 1}</strong><span>Best combo</span></div>
       <div><strong>${state.cleared} nodes</strong><span>Tower climbed</span></div>
       <div><strong>${state.relics.length} relics · ${state.gold}◎</strong><span>Relics &amp; gold</span></div>
-      <div><strong>${state.player.hp} ♥</strong><span>Your HP left</span></div>
+      <div><strong>${state.player.hp} ♥</strong><span>HP left · ${DIFFICULTIES[state.difficulty].label}</span></div>
     </div>
+    ${achievementChips(state)}
     ${relicBar(state)}
     <button class="primary big" data-action="restart">↻ &nbsp;Climb again</button>
     <p class="controls">Press R or Enter to play again</p>
@@ -260,7 +331,7 @@ export function renderMap(state) {
       <div class="tower-spire" aria-hidden="true"></div>
       ${nodes}
     </div>
-    <p class="controls">Click a glowing node to climb · ⚔ battle · ♞ elite · ☾ rest shrine · ✦ treasure vault · ◎ peddler · ♜ boss</p>
+    <p class="controls">Click a glowing node to climb · ⚔ battle · ♞ elite · ☾ rest shrine · ✦ treasure vault · ◎ peddler · ? event · ♜ boss</p>
   </section>`;
 }
 
@@ -311,7 +382,7 @@ export function renderShop(state) {
     <div class="shop-grid" role="group" aria-label="Shop items">
       ${state.shopItems.map((item, i) => `
         <button class="choice-card shop-item ${item.sold ? 'sold' : ''}" data-shop="${i}" ${item.sold || state.gold < item.price ? 'disabled' : ''}>
-          ${item.kind === 'card' ? cardFace(item.id, i, true, { static:true }) : `<span class="choice-icon big-icon">${item.kind === 'relic' ? RELICS[item.id].icon : '☾'}</span><strong>${esc(item.label)}</strong><span>${esc(item.blurb)}</span>`}
+          ${item.kind === 'card' ? cardFace(item.id, i, true, { static:true }) : `<span class="choice-icon big-icon">${item.kind === 'relic' ? RELICS[item.id].icon : item.kind === 'remove' ? '✕' : '☾'}</span><strong>${esc(item.label)}</strong><span>${esc(item.blurb)}</span>`}
           <span class="reward-pick">${item.sold ? 'Sold' : `◎ ${item.price} gold · key ${i + 1}`}</span>
         </button>`).join('')}
     </div>
@@ -319,13 +390,75 @@ export function renderShop(state) {
   </section>`;
 }
 
+export function renderEvent(state) {
+  const ev = state.event;
+  return `
+  <section class="screen reward-screen">
+    ${arenaArt()}${embers(26)}
+    <p class="kicker">WHISPERING DOOR · ${esc(state.node ? state.node.name.toUpperCase() : 'EVENT')}</p>
+    <h1 class="reward-title">${esc(ev.title)}</h1>
+    <p class="subtitle">${esc(ev.text)} Your HP: ${state.player.hp}/${state.player.maxHp} · ◎ ${state.gold} gold.</p>
+    ${relicBar(state)}
+    <div class="choice-row" role="group" aria-label="Event choices">
+      ${ev.choices.map((c, i) => `
+        <button class="choice-card event-choice" data-event="${i}" ${c.cost && state.gold < c.cost ? 'disabled' : ''}>
+          <span class="choice-icon">${ev.icon}</span><strong>${esc(c.label)}</strong>
+          <span>${esc(c.desc)}</span><span class="reward-pick">Choose · key ${i + 1}</span>
+        </button>`).join('')}
+    </div>
+  </section>`;
+}
+
+function deckPicker(state, mode) {
+  const counts = {};
+  for (const id of state.runDeck) counts[id] = (counts[id] || 0) + 1;
+  let ids = Object.keys(counts);
+  if (mode === 'forge') ids = ids.filter(id => !['echo','energy'].includes(CARDS[id].kind));
+  ids.sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
+  return `<div class="picker-grid" role="group" aria-label="Choose a card">
+    ${ids.map(id => `<button class="picker-cell" data-${mode}="${id}" aria-label="${mode === 'forge' ? 'Upgrade' : 'Remove'} ${esc(CARDS[id].name)}">
+      ${cardFace(id, 0, true, { static:true, state, up:(state.upgraded||{})[id] || 0 })}
+      <span class="deck-count">×${counts[id]}</span>
+      <span class="picker-action">${mode === 'forge' ? `Forge → +${((state.upgraded||{})[id] || 0) + 1}` : 'Remove ✕'}</span>
+    </button>`).join('')}
+  </div>`;
+}
+
+export function renderForge(state) {
+  return `
+  <section class="screen reward-screen picker-screen">
+    ${arenaArt()}${embers(24)}
+    <p class="kicker">SHRINE FORGE · PERMANENT UPGRADE</p>
+    <h1 class="reward-title">Forge a card</h1>
+    <p class="subtitle">${esc(state.message)} Upgrades add +3 value (+1 for multi-hit / draw) for the rest of the climb.</p>
+    ${relicBar(state)}
+    ${deckPicker(state, 'forge')}
+  </section>`;
+}
+
+export function renderRemove(state) {
+  return `
+  <section class="screen reward-screen picker-screen">
+    ${arenaArt()}${embers(18)}
+    <p class="kicker">CARD REMOVAL · THIN THE DECK</p>
+    <h1 class="reward-title">Shed a card</h1>
+    <p class="subtitle">${esc(state.message)}</p>
+    ${relicBar(state)}
+    ${deckPicker(state, 'remove')}
+  </section>`;
+}
+
 export function render(state) {
-  if (state.screen === 'title') return renderTitle();
-  if (state.screen === 'map') return renderMap(state);
-  if (state.screen === 'rest') return renderRest(state);
-  if (state.screen === 'relic') return renderRelic(state);
-  if (state.screen === 'shop') return renderShop(state);
-  if (state.screen === 'reward') return renderReward(state);
-  if (state.screen === 'win' || state.screen === 'loss') return renderEnd(state);
-  return renderBattle(state);
+  const overlay = renderOverlay(state);
+  if (state.screen === 'title') return renderTitle(state) + overlay;
+  if (state.screen === 'map') return renderMap(state) + overlay;
+  if (state.screen === 'rest') return renderRest(state) + overlay;
+  if (state.screen === 'relic') return renderRelic(state) + overlay;
+  if (state.screen === 'shop') return renderShop(state) + overlay;
+  if (state.screen === 'event') return renderEvent(state) + overlay;
+  if (state.screen === 'forge') return renderForge(state) + overlay;
+  if (state.screen === 'remove') return renderRemove(state) + overlay;
+  if (state.screen === 'reward') return renderReward(state) + overlay;
+  if (state.screen === 'win' || state.screen === 'loss') return renderEnd(state) + overlay;
+  return renderBattle(state) + overlay;
 }

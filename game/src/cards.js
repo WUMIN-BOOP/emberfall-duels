@@ -1,7 +1,11 @@
-// Card definitions for Emberfall Duels v4. Four elements, told apart by
+// Card definitions for Emberfall Duels v5. Four elements, told apart by
 // colour, shape and painted SVG art: Ember, Tide, Thorn and Star.
-// 30 unique cards: a 24-card starting deck plus a reward pool drafted
-// while climbing the Thorn Tower (map, relics, shop — see map.js).
+// 48 unique cards: a 24-card starting deck plus a 36-card reward pool
+// drafted while climbing the Thorn Tower (map, relics, shop, events).
+// v5 mechanics: discardDraw (discard 1, draw 2), echo (repeat the last
+// card you played), shieldStrike (damage = your Shield + value),
+// retain (shield + keep your hand), exhaust (huge, then gone for the
+// duel) and spectrum (+3 per element type played this turn).
 
 export const ELEMENTS = {
   ember: { label: 'Ember', glyph: '▲', className: 'el-ember' },
@@ -11,7 +15,8 @@ export const ELEMENTS = {
 };
 
 // kind: damage | multi | guard | draw | heal | burn | poison | weaken |
-//       frost | energy | surge | guardDraw | power | inferno | phoenix
+//       frost | energy | surge | guardDraw | power | inferno | phoenix |
+//       discardDraw | echo | shieldStrike | retain | exhaust | spectrum
 export const CARDS = {
   sparkSlash: { id:'sparkSlash', name:'Spark Slash', element:'ember', cost:1, value:6, kind:'damage', rarity:'Common', art:'slash',
     text:'Deal 6 damage.', flavor:'First light, last warning.' },
@@ -63,18 +68,55 @@ export const CARDS = {
   eclipse: { id:'eclipse', name:'Eclipse', element:'star', cost:3, value:6, kind:'multi', rarity:'Epic', art:'eclipse',
     text:'Deal 6 damage 3 times.', flavor:'For one breath, the moon wins.' },
   // --- v4 tower-pool cards: drafted, bought, or studied at shrines
-  ashVolley: { id:'ashVolley', name:'Ash Volley', element:'ember', cost:2, value:3, kind:'multi', rarity:'Rare', art:'emberrain',
+  ashVolley: { id:'ashVolley', name:'Ash Volley', element:'ember', cost:2, value:3, kind:'multi', rarity:'Rare', art:'ashvolley',
     text:'Deal 3 damage 3 times.', flavor:'A handful of sky, thrown back.' },
-  emberWard: { id:'emberWard', name:'Ember Ward', element:'ember', cost:1, value:7, kind:'guardDraw', rarity:'Common', art:'flame',
+  emberWard: { id:'emberWard', name:'Ember Ward', element:'ember', cost:1, value:7, kind:'guardDraw', rarity:'Common', art:'emberward',
     text:'Gain 7 Shield. Draw 1 card.', flavor:'Warmth, held at arm\'s length.' },
-  riptide: { id:'riptide', name:'Riptide', element:'tide', cost:2, value:7, kind:'frost', rarity:'Rare', art:'surge',
+  riptide: { id:'riptide', name:'Riptide', element:'tide', cost:2, value:7, kind:'frost', rarity:'Rare', art:'riptide',
     text:'Deal 7 damage. Foe next attack deals 5 less.', flavor:'The stairwell floods. Mind your footing.' },
-  briarSnare: { id:'briarSnare', name:'Briar Snare', element:'thorn', cost:2, value:8, kind:'weaken', rarity:'Rare', art:'whip',
+  briarSnare: { id:'briarSnare', name:'Briar Snare', element:'thorn', cost:2, value:8, kind:'weaken', rarity:'Rare', art:'snare',
     text:'Deal 8 damage. Foe next attack deals 3 less.', flavor:'Every step up costs a little blood.' },
-  novaPrayer: { id:'novaPrayer', name:'Nova Prayer', element:'star', cost:2, value:9, kind:'heal', rarity:'Epic', art:'eclipse',
+  novaPrayer: { id:'novaPrayer', name:'Nova Prayer', element:'star', cost:2, value:9, kind:'heal', rarity:'Epic', art:'novaprayer',
     text:'Heal 9 HP and gain 5 Shield.', flavor:'Answered, briefly, in light.' },
-  starSpear: { id:'starSpear', name:'Star Spear', element:'star', cost:2, value:13, kind:'damage', rarity:'Rare', art:'meteor',
+  starSpear: { id:'starSpear', name:'Star Spear', element:'star', cost:2, value:13, kind:'damage', rarity:'Rare', art:'starspear',
     text:'Deal 13 damage.', flavor:'Forged from a falling argument.' },
+  // --- v5 tower-pool cards: six new mechanics, drafted/bought/studied
+  ashPact: { id:'ashPact', name:'Ash Pact', element:'ember', cost:1, value:2, kind:'discardDraw', rarity:'Rare', art:'pact',
+    text:'Discard 1 random card. Draw 2 cards.', flavor:'Trade a memory for two futures.' },
+  cinderNova: { id:'cinderNova', name:'Cinder Nova', element:'ember', cost:2, value:16, kind:'exhaust', rarity:'Epic', art:'cindernova',
+    text:'Deal 16 damage. Exhaust — gone for this duel.', flavor:'It only happens once. Make it count.' },
+  magmaMaul: { id:'magmaMaul', name:'Magma Maul', element:'ember', cost:2, value:12, kind:'damage', rarity:'Rare', art:'maul',
+    text:'Deal 12 damage.', flavor:'The mountain, swung by hand.' },
+  wildKindling: { id:'wildKindling', name:'Wild Kindling', element:'ember', cost:0, value:2, kind:'burn', rarity:'Common', art:'kindling',
+    text:'Apply 2 Burn. Burn ticks each foe turn.', flavor:'Free fire is still fire.' },
+  aegisWave: { id:'aegisWave', name:'Aegis Wave', element:'tide', cost:2, value:4, kind:'shieldStrike', rarity:'Rare', art:'aegis',
+    text:'Deal damage equal to your Shield + 4.', flavor:'The wall learns to punch.' },
+  frozenMirror: { id:'frozenMirror', name:'Frozen Mirror', element:'tide', cost:1, value:0, kind:'echo', rarity:'Epic', art:'mirror',
+    text:'Repeat the last card you played this duel.', flavor:'Ice remembers every shape it held.' },
+  riptideWard: { id:'riptideWard', name:'Riptide Ward', element:'tide', cost:1, value:6, kind:'retain', rarity:'Rare', art:'ward',
+    text:'Gain 6 Shield. Retain your hand at end of turn.', flavor:'Hold the shore. Hold everything.' },
+  abyssalDraw: { id:'abyssalDraw', name:'Abyssal Draw', element:'tide', cost:2, value:3, kind:'draw', rarity:'Rare', art:'abyss',
+    text:'Draw 3 cards.', flavor:'The deep gives back more than it took.' },
+  glacialArmor: { id:'glacialArmor', name:'Glacial Armor', element:'tide', cost:3, value:18, kind:'guard', rarity:'Rare', art:'glacier',
+    text:'Gain 18 Shield.', flavor:'Winter, worn like plate.' },
+  thornAegis: { id:'thornAegis', name:'Thorn Aegis', element:'thorn', cost:2, value:2, kind:'shieldStrike', rarity:'Rare', art:'thornshield',
+    text:'Deal damage equal to your Shield + 2.', flavor:'Every shield here has teeth.' },
+  venomFangs: { id:'venomFangs', name:'Venom Fangs', element:'thorn', cost:2, value:5, kind:'poison', rarity:'Rare', art:'fangs',
+    text:'Apply 5 Poison. Poison never fades.', flavor:'Two punctures. One promise.' },
+  rootbound: { id:'rootbound', name:'Rootbound', element:'thorn', cost:1, value:5, kind:'retain', rarity:'Common', art:'roots',
+    text:'Gain 5 Shield. Retain your hand at end of turn.', flavor:'Roots do not let go. Neither do you.' },
+  stranglingVines: { id:'stranglingVines', name:'Strangling Vines', element:'thorn', cost:2, value:10, kind:'weaken', rarity:'Rare', art:'vines',
+    text:'Deal 10 damage. Foe next attack deals 3 less.', flavor:'The hedge closes its fist.' },
+  seedOfRuin: { id:'seedOfRuin', name:'Seed of Ruin', element:'thorn', cost:3, value:18, kind:'exhaust', rarity:'Epic', art:'seed',
+    text:'Deal 18 damage. Exhaust — gone for this duel.', flavor:'Plant it in the Warden. Watch it bloom.' },
+  prismFall: { id:'prismFall', name:'Prism Fall', element:'star', cost:2, value:6, kind:'spectrum', rarity:'Epic', art:'prism',
+    text:'Deal 6 damage, +3 per element type played this turn.', flavor:'Every colour you brought, falling at once.' },
+  gravityWell: { id:'gravityWell', name:'Gravity Well', element:'star', cost:2, value:9, kind:'frost', rarity:'Rare', art:'gravity',
+    text:'Deal 9 damage. Foe next attack deals 5 less.', flavor:'Even thorns bow to it.' },
+  supernova: { id:'supernova', name:'Supernova', element:'star', cost:3, value:22, kind:'exhaust', rarity:'Epic', art:'supernova',
+    text:'Deal 22 damage. Exhaust — gone for this duel.', flavor:'A star, spending everything.' },
+  constellation: { id:'constellation', name:'Constellation', element:'star', cost:1, value:4, kind:'spectrum', rarity:'Rare', art:'constellation',
+    text:'Deal 4 damage, +3 per element type played this turn.', flavor:'Connect the lights. Cut along the line.' },
 };
 
 // Cards offered as draft rewards, shrine study and peddler stock.
@@ -82,6 +124,9 @@ export const REWARD_POOL = [
   'wildfire','emberRain','tidalSurge','moonwell','thornCrown','eclipse',
   'inferno','starfall','emberSurge','phoenixGrace','emberHeart','cometBarrage',
   'ashVolley','emberWard','riptide','briarSnare','novaPrayer','starSpear',
+  'ashPact','cinderNova','magmaMaul','wildKindling','aegisWave','frozenMirror',
+  'riptideWard','abyssalDraw','glacialArmor','thornAegis','venomFangs','rootbound',
+  'stranglingVines','seedOfRuin','prismFall','gravityWell','supernova','constellation',
 ];
 
 // The 24-card duelling deck the player shuffles each run.
