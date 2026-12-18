@@ -275,3 +275,75 @@ h1 span { background:linear-gradient(180deg,#ffe9a8,#ff8a3d 60%,#e63b2e); -webki
 @media (max-width:900px){ .map-node{width:118px} .tower-map{min-height:520px} }
 body.shot .floater { animation:none; opacity:1; transform:translate(-50%,-14px) scale(1.12); }
 body.shot .ember-dot { animation:none; opacity:.55; }
+
+/* ---------- v5 title badges, difficulty, overlays, pickers ---------- */
+.title-screen { gap:8px; }
+.title-screen h1 { font-size:66px; }
+.title-screen .showcase .card { width:150px; height:212px; }
+.title-screen .howto div { padding:10px 13px; }
+.feature-badges { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:860px; }
+.feature-badges span { background:linear-gradient(180deg,rgba(74,30,143,.8),rgba(21,10,51,.85)); border:1.5px solid #c792ff;
+  color:#f3e8ff; border-radius:999px; padding:5px 15px; font-size:14.5px; font-weight:bold; letter-spacing:.04em;
+  box-shadow:0 0 14px rgba(199,146,255,.4); }
+.difficulty-row { display:flex; gap:12px; justify-content:center; }
+.difficulty { font-family:inherit; cursor:pointer; text-align:center; color:var(--ink); border-radius:14px;
+  padding:9px 20px 8px; background:var(--panel); border:2px solid var(--line); transition:transform .14s, box-shadow .14s; }
+.difficulty strong { display:block; font-size:18px; color:#fff8e6; letter-spacing:.06em; }
+.difficulty span { font-size:12.5px; color:var(--muted); }
+.difficulty:hover { transform:translateY(-2px); }
+.difficulty.selected { border-color:#ffd27a; background:linear-gradient(180deg,rgba(122,84,8,.85),rgba(61,47,8,.9));
+  box-shadow:0 0 22px rgba(255,179,71,.55); }
+.difficulty.selected strong { color:var(--gold2); }
+.diff-nightmare { color:#ffb3a0; border-color:#ff8a5a; } .diff-story { color:#a7f3c0; }
+.badge.curse { color:#e6ccff; border-color:#c792ff; background:rgba(74,30,143,.7); }
+.util-bar { margin-left:auto; display:inline-flex; gap:7px; flex-wrap:wrap; }
+.ghost.util { padding:5px 13px; font-size:13.5px; }
+.card.upgraded { border-color:#ffd27a; box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 18px rgba(255,210,122,.65),inset 0 0 0 2px rgba(255,255,255,.6); }
+@keyframes struckShake { 0%,100%{transform:translateX(0)} 18%{transform:translateX(-9px) rotate(-2deg)}
+  38%{transform:translateX(8px) rotate(2deg)} 58%{transform:translateX(-6px)} 78%{transform:translateX(4px)} }
+.portrait.struck { animation:struckShake .45s ease; }
+.ach-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:900px; }
+.ach-chip { background:linear-gradient(180deg,rgba(122,84,8,.85),rgba(61,47,8,.9)); border:1.5px solid var(--gold);
+  color:var(--gold2); border-radius:999px; padding:5px 15px; font-size:14.5px; font-weight:bold;
+  box-shadow:0 0 14px rgba(255,179,71,.4); }
+.overlay { position:fixed; inset:0; z-index:40; background:rgba(2,10,6,.78); backdrop-filter:blur(3px);
+  display:flex; align-items:center; justify-content:center; padding:22px; }
+.overlay-panel { max-width:1060px; width:100%; max-height:92vh; overflow:auto; text-align:center;
+  background:linear-gradient(180deg,rgba(10,42,30,.97),rgba(4,18,11,.98)); border:2px solid var(--line);
+  border-radius:20px; padding:24px 28px; box-shadow:0 30px 70px rgba(0,0,0,.7); animation:dealIn .3s ease; }
+.overlay-panel h2 { font-size:34px; color:#fff8e6; text-shadow:0 2px 12px #000; }
+.overlay-sub { color:var(--muted); margin:6px 0 16px; font-size:15.5px; }
+.overlay-close { margin-top:18px; }
+.deck-grid { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; }
+.deck-cell { position:relative; } .deck-cell .card { width:148px; height:210px; cursor:default; }
+.deck-count { position:absolute; top:-9px; right:-9px; background:linear-gradient(180deg,#ffe9a8,#ff8a3d);
+  color:#3a1c04; font-weight:bold; border-radius:999px; padding:2px 10px; font-size:14px; border:2px solid #fff3d6; z-index:3; }
+.ach-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:13px; }
+.ach-card { background:var(--panel); border:1.5px solid var(--line); border-radius:14px; padding:15px 13px;
+  display:flex; flex-direction:column; gap:5px; align-items:center; font-size:14px; color:var(--muted); line-height:1.35; }
+.ach-card strong { color:#fff8e6; font-size:16.5px; }
+.ach-card .ach-icon { font-size:30px; }
+.ach-card.got { border-color:var(--gold); box-shadow:0 0 18px rgba(255,179,71,.4); }
+.ach-card.locked { opacity:.55; filter:grayscale(.6); }
+.help-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:13px; text-align:left; margin-top:14px; }
+.help-grid div { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:13px 16px; }
+.help-grid strong { display:block; color:var(--gold2); font-size:16.5px; margin-bottom:5px; }
+.help-grid span { font-size:14.5px; line-height:1.45; color:var(--muted); }
+.picker-screen { justify-content:flex-start; overflow:auto; }
+.picker-grid { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; max-width:1180px; padding-bottom:10px; }
+.picker-cell { position:relative; background:none; border:none; cursor:pointer; font-family:inherit; padding:0;
+  display:flex; flex-direction:column; align-items:center; gap:8px; transition:transform .16s ease; }
+.picker-cell .card { width:152px; height:216px; cursor:pointer; }
+.picker-cell:hover { transform:translateY(-10px) scale(1.04); }
+.picker-action { color:#3a1c04; font-weight:bold; font-size:14px; border:2px solid #ffe9a8; border-radius:999px;
+  padding:4px 16px; background:linear-gradient(180deg,#ffe9a8,#ffb347 60%,#ff8a3d); box-shadow:0 4px 0 #9a4a08; }
+.event-choice { width:330px; }
+@media (max-width:900px){ .ach-grid{grid-template-columns:repeat(2,1fr)} .help-grid{grid-template-columns:1fr}
+  .difficulty-row{flex-wrap:wrap} .title-screen h1{font-size:52px} }
+/* battle topbar stays on one line; screenshot scenes are static */
+.topbar { flex-wrap:nowrap; gap:9px; }
+.topbar .brand { white-space:nowrap; font-size:13.5px; letter-spacing:.18em; }
+.topbar .run-pill,.topbar .turn-pill,.topbar .score-pill,.topbar .combo-pill,.topbar .ghost { white-space:nowrap; padding:6px 13px; font-size:14px; }
+.topbar .map-mini { white-space:nowrap; }
+body.shot .card, body.shot .played-slot, body.shot .portrait, body.shot .title-fighter,
+body.shot .end-fighter, body.shot .combo-pill, body.shot .intent.danger, body.shot .map-node.open { animation:none !important; }
