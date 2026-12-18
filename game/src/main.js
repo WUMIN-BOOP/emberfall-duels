@@ -2,7 +2,7 @@
 // handles mouse, touch and keyboard, and supports deterministic
 // screenshot scenes (?shot=title|battle|win|loss&seed=7).
 
-import { newGame, playCard, endTurn } from './engine.js';
+import { newGame, playCard, endTurn, chooseReward, setupBattle } from './engine.js';
 import { CARDS } from './cards.js';
 import { render } from './render.js';
 import { playSound } from './audio.js';
@@ -24,7 +24,7 @@ function startDuel() {
   state = newGame((Date.now() % 2147483647) || seed);
   state.screen = 'battle';
   playSound('draw');
-  paint('The duel begins. Your move.');
+  paint('The run begins. Duel one: the Briar Sprite.');
 }
 
 function restart() {
@@ -51,12 +51,17 @@ function doEndTurn() {
   const events = endTurn(state);
   if (!events) return;
   if (state.screen === 'loss') playSound('loss');
-  else if (state.screen === 'win') playSound('win');
+  else if (state.screen === 'win' || state.screen === 'reward') playSound('win');
   else playSound('turn');
   paint();
 }
 
 app.addEventListener('click', (event) => {
+  const rewardButton = event.target.closest('[data-reward]');
+  if (rewardButton && state.screen === 'reward') {
+    if (chooseReward(state, Number(rewardButton.dataset.reward))) { playSound('draft'); paint(); }
+    return;
+  }
   const cardButton = event.target.closest('[data-play]');
   if (cardButton && state.screen === 'battle') {
     doPlay(Number(cardButton.dataset.play));
@@ -78,7 +83,11 @@ window.addEventListener('keydown', (event) => {
   if ((state.screen === 'win' || state.screen === 'loss') && (key === 'r' || key === 'enter')) {
     restart(); return;
   }
-  if (key === 'r' && state.screen === 'battle') { restart(); return; }
+  if (state.screen === 'reward' && key >= '1' && key <= '3') {
+    if (chooseReward(state, Number(key) - 1)) { playSound('draft'); paint(); }
+    return;
+  }
+  if (key === 'r' && (state.screen === 'battle' || state.screen === 'reward')) { restart(); return; }
   if (state.screen !== 'battle') return;
   if (key >= '1' && key <= '7') doPlay(Number(key) - 1);
   else if (key === 'e' || key === 'enter') doEndTurn();
@@ -91,15 +100,19 @@ function shotScene(name) {
   if (name === 'title') {
     state.screen = 'title';
   } else if (name === 'battle') {
+    setupBattle(state, 2);
     state.screen = 'battle';
-    // A rich mid-duel table: some damage done, shields and burn up,
-    // a combo live, and a readable five-card hand.
+    state.cleared = 2;
+    state.runDeck = [...state.runDeck, 'wildfire', 'eclipse'];
+    state.drafted = ['wildfire', 'eclipse'];
+    // Final duel, mid-table: enraged Warden, shields and status up,
+    // a combo live, drafted epics in hand.
     state.turn = 4;
     state.player.hp = 24; state.player.shield = 8; state.player.strength = 2;
     state.enemy.hp = 44; state.enemy.shield = 6; state.enemy.burn = 3; state.enemy.poison = 3;
     state.enraged = true;
     state.energy = 4; state.maxEnergy = 4;
-    state.hand = ['inferno', 'frostbite', 'venomBloom', 'cometBarrage', 'starfall'];
+    state.hand = ['wildfire', 'frostbite', 'venomBloom', 'eclipse', 'starfall'];
     state.deck = state.deck.slice(0, 11);
     state.discard = ['sparkSlash', 'kindle', 'emberHeart', 'moonlitStep'];
     state.lastPlayed = 'emberSurge';
@@ -109,20 +122,29 @@ function shotScene(name) {
     state.intent = { kind: 'attack', value: 19, label: 'Heavy Lash 19' };
     state.fx = [{ side:'enemy', text:'-17', kind:'hit' }];
     state.message = 'Ember Surge hits for 17. Combo ×3 live — chain another Ember card for +6!';
+  } else if (name === 'reward') {
+    state.screen = 'reward'; state.cleared = 1;
+    state.player.hp = 27;
+    state.rewardChoices = ['wildfire', 'eclipse', 'moonwell'];
+    state.message = 'The Briar Sprite yields! Draft one card for your deck — you also mend 8 HP.';
   } else if (name === 'win') {
-    state.screen = 'win';
-    state.turn = 7; state.played = 18; state.damageDealt = 88; state.maxCombo = 3;
+    setupBattle(state, 2);
+    state.screen = 'win'; state.cleared = 3;
+    state.runDeck = [...state.runDeck, 'wildfire', 'eclipse'];
+    state.turn = 7; state.played = 41; state.damageDealt = 224; state.maxCombo = 3;
     state.player.hp = 14; state.enemy.hp = 0;
-    state.message = 'Starfall lands for 23 with combo and Strength. The Thorn Warden bows. The ember is yours.';
+    state.message = 'Eclipse lands for 23 with combo and Strength. Sprite, Knight and Warden all bow — the ember is yours.';
   } else if (name === 'loss') {
-    state.screen = 'loss';
-    state.turn = 9; state.played = 21; state.damageDealt = 71; state.maxCombo = 2;
+    setupBattle(state, 1);
+    state.screen = 'loss'; state.cleared = 1;
+    state.runDeck = [...state.runDeck, 'wildfire'];
+    state.turn = 9; state.played = 21; state.damageDealt = 118; state.maxCombo = 2;
     state.player.hp = 0; state.enemy.hp = 12;
-    state.message = 'The briar closes over the table. The Warden keeps the ember — this time.';
+    state.message = 'The Thorn Knight\'s lance finds the gap. The briar closes over duel two — this time.';
   }
   paint();
 }
 
 const shot = params.get('shot');
 if (shot) shotScene(shot);
-else paint('Emberfall Duels. Press Start the duel.');
+else paint('Emberfall Duels. Press Begin the run.');

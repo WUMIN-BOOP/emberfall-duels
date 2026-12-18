@@ -1,4 +1,4 @@
-// Rendering for Emberfall Duels v2: painted title screen, moonlit
+// Rendering for Emberfall Duels v3: painted title screen, moonlit
 // arena with both fighters, floating combat text, and end screens.
 
 import { CARDS, ELEMENTS } from './cards.js';
@@ -71,25 +71,26 @@ function embers(n = 26) {
 }
 
 export function renderTitle() {
-  const showcase = ['inferno', 'starfall', 'briarWall', 'phoenixGrace'];
+  const showcase = ['wildfire', 'eclipse', 'inferno', 'starfall', 'phoenixGrace'];
   return `
   <section class="screen title-screen">
     ${arenaArt()}${embers(30)}
     <div class="title-fighter title-warden" aria-hidden="true">${wardenArt(false)}</div>
     <div class="title-fighter title-duelist" aria-hidden="true">${duelistArt()}</div>
-    <p class="kicker">A CARD DUEL · ONE TABLE · ONE EMBER</p>
+    <p class="kicker">THREE DUELS · ONE RUN · ONE EMBER</p>
     <h1>Emberfall<br><span>Duels</span></h1>
-    <p class="subtitle">Outplay the Thorn Warden. Chain elements for scaling combo damage,
-      stack Burn and Poison, read the intent, guard the heavy turns — and take the ember.</p>
+    <p class="subtitle">A three-duel run through the briar: Sprite, Knight, then the Thorn Warden.
+      Draft a reward card after each win — your HP and deck carry through. Chain elements,
+      stack Burn and Poison, read every intent, and take the ember.</p>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
     </div>
-    <button class="primary big" data-action="start">▶ &nbsp;Start the duel</button>
+    <button class="primary big" data-action="start">▶ &nbsp;Begin the run</button>
     <div class="howto">
-      <div><strong>Play cards</strong><span>Click a card or press 1–7. Cards cost Energy.</span></div>
+      <div><strong>Three duels</strong><span>Sprite → Knight → Warden. HP carries over; mend 8 after each win.</span></div>
+      <div><strong>Draft rewards</strong><span>Pick 1 of 3 cards after duels one and two. Build your deck mid-run.</span></div>
       <div><strong>Chain elements</strong><span>Same element in a row: combo damage grows +2, +4, +6…</span></div>
-      <div><strong>Stack status</strong><span>Burn fades, Poison never does. Strength empowers every hit.</span></div>
-      <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages. Bring him to 0 first.</span></div>
+      <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages. Read the intent, guard heavy turns.</span></div>
     </div>
     <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · R restarts</p>
   </section>`;
@@ -104,6 +105,7 @@ export function renderBattle(state) {
   <section class="screen battle-screen">
     <header class="topbar">
       <span class="brand">✦ EMBERFALL DUELS</span>
+      <span class="run-pill" aria-label="Duel ${state.battle + 1} of ${state.battlesTotal}">Duel ${state.battle + 1}/${state.battlesTotal} ${[0,1,2].map(i=>`<i class="pip ${i < state.cleared ? 'done' : i === state.battle ? 'now' : '' }"></i>`).join('')}</span>
       <span class="turn-pill">Turn ${state.turn}</span>
       <span class="score-pill">Score ${score(state)}</span>
       ${state.combo >= 1 ? `<span class="combo-pill">Combo ×${state.combo + 1} · next damage +${(state.combo + 1) * 2}</span>` : ''}
@@ -113,9 +115,9 @@ export function renderBattle(state) {
     <div class="arena">
       ${arenaArt()}${embers(18)}
       <div class="fighter-side enemy-side">
-        <div class="portrait enemy-portrait ${state.enraged ? 'enraged' : ''}">${wardenArt(state.enraged)}${fxFloaters(state, 'enemy')}</div>
+        <div class="portrait enemy-portrait ${state.enraged ? 'enraged' : ''}">${wardenArt(state.enraged, state.enemy.variant)}${fxFloaters(state, 'enemy')}</div>
         <div class="fighter-card">
-          <div class="fighter-name">${esc(state.enemy.name)}${state.enraged ? ' <span class="enrage-tag">ENRAGED</span>' : ''}</div>
+          <div class="fighter-name">${esc(state.enemy.name)} <span class="fighter-title">${esc(state.enemy.title)}</span>${state.enraged ? ' <span class="enrage-tag">ENRAGED</span>' : ''}</div>
           <div class="fighter-stats">${hpBar(state.enemy, false)}</div>
           <div class="intent ${intentDanger ? 'danger' : ''}">⚔ Intent: ${esc(state.intent.label)}${state.weakened ? ` (−${state.weakened})` : ''}</div>
         </div>
@@ -160,8 +162,8 @@ export function renderEnd(state) {
   return `
   <section class="screen end-screen ${won ? 'win' : 'loss'}">
     ${arenaArt()}${embers(won ? 36 : 10)}
-    <div class="end-fighter" aria-hidden="true">${won ? duelistArt() : wardenArt(true)}</div>
-    <p class="kicker">${won ? 'THE EMBER IS YOURS' : 'THE BRIAR CLOSES'}</p>
+    <div class="end-fighter" aria-hidden="true">${won ? duelistArt() : wardenArt(true, state.enemy ? state.enemy.variant : 'warden')}</div>
+    <p class="kicker">${won ? 'RUN COMPLETE · THE EMBER IS YOURS' : 'THE BRIAR CLOSES'}</p>
     <h1 class="end-title">${won ? '★ Victory!' : 'Defeat'}</h1>
     <p class="subtitle">${esc(state.message)}</p>
     <div class="end-stats">
@@ -170,15 +172,38 @@ export function renderEnd(state) {
       <div><strong>${state.played}</strong><span>Cards played</span></div>
       <div><strong>${state.damageDealt}</strong><span>Damage dealt</span></div>
       <div><strong>×${state.maxCombo + 1}</strong><span>Best combo</span></div>
+      <div><strong>${state.cleared}/${state.battlesTotal}</strong><span>Duels cleared</span></div>
+      <div><strong>${state.runDeck.length}</strong><span>Deck size</span></div>
       <div><strong>${state.player.hp} ♥</strong><span>Your HP left</span></div>
     </div>
-    <button class="primary big" data-action="restart">↻ &nbsp;Duel again</button>
+    <button class="primary big" data-action="restart">↻ &nbsp;Run it again</button>
     <p class="controls">Press R or Enter to play again</p>
+  </section>`;
+}
+
+export function renderReward(state) {
+  const next = ['The Thorn Knight', 'The Thorn Warden'][state.battle] || 'the next foe';
+  return `
+  <section class="screen reward-screen">
+    ${arenaArt()}${embers(34)}
+    <p class="kicker">DUEL ${state.battle + 1} WON · DRAFT A REWARD</p>
+    <h1 class="reward-title">Choose your spoils</h1>
+    <p class="subtitle">${esc(state.message)} Next: <strong>${next}</strong>.
+      Your HP (${state.player.hp}/${state.player.maxHp}) and deck (${state.runDeck.length} cards) carry on.</p>
+    <div class="reward-row" role="group" aria-label="Draft one reward card">
+      ${state.rewardChoices.map((id, i) => `
+        <button class="reward-choice" data-reward="${i}" aria-label="Draft ${esc(CARDS[id].name)}">
+          ${cardFace(id, i, true, { static:true })}
+          <span class="reward-pick">Draft ${esc(CARDS[id].name)} · key ${i + 1}</span>
+        </button>`).join('')}
+    </div>
+    <p class="controls">Click a card or press 1–3 · the other two vanish into the briar</p>
   </section>`;
 }
 
 export function render(state) {
   if (state.screen === 'title') return renderTitle();
+  if (state.screen === 'reward') return renderReward(state);
   if (state.screen === 'win' || state.screen === 'loss') return renderEnd(state);
   return renderBattle(state);
 }

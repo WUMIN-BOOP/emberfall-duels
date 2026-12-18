@@ -1,8 +1,17 @@
-// Pure duel engine for Emberfall Duels v2: state, turns, enemy intent,
-// status effects (Burn / Poison / Weaken / Strength), element combos
-// that scale, and a two-phase Thorn Warden. No DOM here.
+// Pure engine for Emberfall Duels v3: a three-duel roguelite run.
+// Beat the Briar Sprite, draft a reward card, face the Thorn Knight,
+// draft again, then the two-phase Thorn Warden — HP and your growing
+// deck carry through. Turns, telegraphed intent, status effects
+// (Burn / Poison / Weaken / Strength) and scaling element combos.
+// No DOM here.
 
-import { CARDS, DECK_RECIPE } from './cards.js';
+import { CARDS, DECK_RECIPE, REWARD_POOL } from './cards.js';
+
+export const ENEMIES = [
+  { name:'The Briar Sprite', title:'Duel I · Keeper of the gate', hp:52, variant:'sprite', power:0 },
+  { name:'The Thorn Knight', title:'Duel II · Champion of the hedge', hp:74, variant:'knight', power:2 },
+  { name:'The Thorn Warden', title:'Final duel · Lord of the briar', hp:96, variant:'warden', power:4 },
+];
 
 export function makeRng(seed) {
   let s = (seed >>> 0) || 1;
@@ -23,19 +32,19 @@ export function shuffle(list, rng) {
 
 // Enemy intent cycle: readable, counterable, escalates by round and
 // again when the Warden drops below half health (phase two).
-export function intentForTurn(turn, enraged = false) {
+export function intentForTurn(turn, enraged = false, power = 4) {
   const cycle = [
-    { kind:'attack', value:12, label:'Thorn Strike 12' },
+    { kind:'attack', value:8,  label:'Thorn Strike 8' },
     { kind:'guard',  value:14, label:'Briar Guard +14 Shield' },
-    { kind:'attack', value:17, label:'Heavy Lash 17' },
-    { kind:'hex',    value:10, label:'Ember Hex 10 + Burn' },
-    { kind:'attack', value:15, label:'Thorn Strike 15' },
-    { kind:'charge', value:24, label:'Charging: Starfall Thorn 24 next' },
-    { kind:'attack', value:24, label:'Starfall Thorn 24' },
-    { kind:'drain',  value:11, label:'Sap Drain 11 — Warden heals' },
+    { kind:'attack', value:13, label:'Heavy Lash 13' },
+    { kind:'hex',    value:6,  label:'Ember Hex 6 + Burn' },
+    { kind:'attack', value:11, label:'Thorn Strike 11' },
+    { kind:'charge', value:20, label:'Charging: Starfall Thorn next turn' },
+    { kind:'attack', value:20, label:'Starfall Thorn 20' },
+    { kind:'drain',  value:7,  label:'Sap Drain 7 — foe heals' },
   ];
   const base = cycle[(turn - 1) % cycle.length];
-  const escalation = Math.floor((turn - 1) / cycle.length) * 2 + (enraged ? 2 : 0);
+  const escalation = Math.floor((turn - 1) / cycle.length) * 2 + (enraged ? 2 : 0) + power;
   if (['attack','hex','drain'].includes(base.kind)) {
     const value = base.value + escalation;
     return { ...base, value, label: base.label.replace(/\d+/, String(value)) };
@@ -47,17 +56,65 @@ export function newGame(seed = Date.now() % 2147483647) {
   const rng = makeRng(seed);
   const state = {
     screen:'title', seed, rng,
+    battle:0, battlesTotal:ENEMIES.length, cleared:0,
+    runDeck:[...DECK_RECIPE], drafted:[],
     turn:1, energy:3, maxEnergy:3,
-    player:{ name:'You, the Ember Duelist', hp:32, maxHp:32, shield:0, burn:0, strength:0 },
-    enemy:{ name:'The Thorn Warden', hp:96, maxHp:96, shield:0, burn:0, poison:0, handSize:5 },
-    deck: shuffle(DECK_RECIPE, rng), hand:[], discard:[],
-    intent: intentForTurn(1), weakened:0,
+    player:{ name:'You, the Ember Duelist', hp:36, maxHp:36, shield:0, burn:0, strength:0 },
+    enemy:null,
+    deck:[], hand:[], discard:[],
+    intent:null, weakened:0,
     lastElement:null, combo:0, played:0, damageDealt:0, maxCombo:0,
-    message:'The Warden is watching. Play a card, or end your turn.',
-    log:[], busy:false, lastPlayed:null, fx:[], enraged:false,
+    message:'', log:[], busy:false, lastPlayed:null, fx:[], enraged:false,
+    rewardChoices:[],
   };
+  setupBattle(state, 0);
+  return state;
+}
+
+// Start duel `index` of the run: fresh foe, reshuffled run deck,
+// player HP / Strength / drafted cards carry over.
+export function setupBattle(state, index) {
+  const def = ENEMIES[index];
+  state.battle = index;
+  state.turn = 1; state.energy = 3; state.maxEnergy = 3;
+  state.enemy = { name:def.name, title:def.title, variant:def.variant, power:def.power,
+    hp:def.hp, maxHp:def.hp, shield:0, burn:0, poison:0, handSize:5 };
+  state.player.shield = 0; state.player.burn = 0;
+  state.deck = shuffle(state.runDeck, state.rng);
+  state.hand = []; state.discard = [];
+  state.intent = intentForTurn(1, false, def.power);
+  state.weakened = 0; state.lastElement = null; state.combo = 0;
+  state.lastPlayed = null; state.fx = []; state.enraged = false;
+  state.message = index === 0
+    ? 'The Briar Sprite bars the gate. Play a card, or end your turn.'
+    : index === 1
+      ? 'The Thorn Knight salutes — then levels a lance of living briar.'
+      : 'The Thorn Warden rises. Take the ember, or feed the hedge.';
   drawCards(state, 5);
   return state;
+}
+
+// After a won duel (not the last): offer 3 draft choices.
+export function rollRewards(state) {
+  const pool = shuffle(REWARD_POOL, state.rng);
+  state.rewardChoices = pool.slice(0, 3);
+  return state.rewardChoices;
+}
+
+export function chooseReward(state, index) {
+  if (state.screen !== 'reward') return null;
+  const id = state.rewardChoices[index];
+  if (!id) return null;
+  state.runDeck.push(id);
+  state.drafted.push(id);
+  const healed = Math.min(8, state.player.maxHp - state.player.hp);
+  state.player.hp += healed;
+  state.rewardChoices = [];
+  setupBattle(state, state.battle + 1);
+  state.screen = 'battle';
+  state.message = `${CARDS[id].name} joins your deck. You mend ${healed} HP. ${state.message}`;
+  state.log.push(`Drafted ${CARDS[id].name}; healed ${healed}.`);
+  return id;
 }
 
 export function drawCards(state, count) {
@@ -86,16 +143,23 @@ function dealDamage(state, target, amount, fxKind = 'hit') {
 
 function checkEnd(state) {
   if (state.enemy.hp <= 0) {
-    state.screen = 'win';
-    state.message = 'The Thorn Warden bows. The ember is yours.';
+    state.cleared = state.battle + 1;
+    if (state.battle >= ENEMIES.length - 1) {
+      state.screen = 'win';
+      state.message = 'The Thorn Warden bows. Three duels won — the ember is yours.';
+    } else {
+      state.screen = 'reward';
+      rollRewards(state);
+      state.message = `${state.enemy.name} yields! Draft one card for your deck — you also mend 8 HP.`;
+    }
     return true;
   }
   if (state.player.hp <= 0) {
     state.screen = 'loss';
-    state.message = 'The briar closes over the table. The Warden keeps the ember — this time.';
+    state.message = `The briar closes over the table in duel ${state.battle + 1}. The ember stays — this time.`;
     return true;
   }
-  if (!state.enraged && state.enemy.hp <= state.enemy.maxHp / 2) {
+  if (!state.enraged && state.enemy.variant === 'warden' && state.enemy.hp <= state.enemy.maxHp / 2) {
     state.enraged = true;
     state.log.push('The Warden enrages — thorns blacken, strikes hit harder!');
   }
@@ -148,7 +212,7 @@ export function playCard(state, index) {
     state.damageDealt += hit.through;
     const weak = card.kind === 'frost' ? 5 : 3;
     state.weakened += weak;
-    event = `${card.name} hits for ${hit.through}. Warden weakened by ${weak}.`;
+    event = `${card.name} hits for ${hit.through}. Foe weakened by ${weak}.`;
   } else if (card.kind === 'guard') {
     state.player.shield += card.value;
     state.fx.push({ side:'player', text:`+${card.value} Shield`, kind:'shield' });
@@ -170,11 +234,11 @@ export function playCard(state, index) {
   } else if (card.kind === 'burn') {
     state.enemy.burn += card.value;
     state.fx.push({ side:'enemy', text:`Burn ${state.enemy.burn}`, kind:'burn' });
-    event = `${card.name}: Warden gains ${card.value} Burn.`;
+    event = `${card.name}: Foe gains ${card.value} Burn.`;
   } else if (card.kind === 'poison') {
     state.enemy.poison += card.value;
     state.fx.push({ side:'enemy', text:`Poison ${state.enemy.poison}`, kind:'poison' });
-    event = `${card.name}: Warden gains ${card.value} Poison — it never fades.`;
+    event = `${card.name}: Foe gains ${card.value} Poison — it never fades.`;
   } else if (card.kind === 'energy') {
     state.energy += 1;
     drawCards(state, 1);
@@ -207,12 +271,12 @@ export function endTurn(state) {
   if (state.enemy.burn > 0) {
     const hit = dealDamage(state, state.enemy, state.enemy.burn, 'burn');
     state.enemy.burn = Math.max(0, state.enemy.burn - 1);
-    events.push(`Burn ticks for ${hit.through} on the Warden.`);
+    events.push(`Burn ticks for ${hit.through} on your foe.`);
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
   }
   if (state.enemy.poison > 0) {
     const hit = dealDamage(state, state.enemy, state.enemy.poison, 'poison');
-    events.push(`Poison ticks for ${hit.through} on the Warden.`);
+    events.push(`Poison ticks for ${hit.through} on your foe.`);
     if (checkEnd(state)) { state.message = events.join(' '); return events; }
   }
   if (state.player.burn > 0) {
@@ -226,18 +290,18 @@ export function endTurn(state) {
   if (intent.kind === 'attack' || intent.kind === 'hex' || intent.kind === 'drain') {
     const amount = Math.max(0, intent.value - state.weakened);
     const hit = dealDamage(state, state.player, amount);
-    events.push(`Warden: ${intent.label} — you take ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`);
+    events.push(`${state.enemy.name}: ${intent.label} — you take ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`);
     if (intent.kind === 'hex') { state.player.burn += 2; events.push('You gain 2 Burn.'); }
     if (intent.kind === 'drain' && hit.through > 0) {
       const healed = Math.min(hit.through, state.enemy.maxHp - state.enemy.hp);
       state.enemy.hp += healed;
-      if (healed) events.push(`The Warden saps ${healed} HP back.`);
+      if (healed) events.push(`Your foe saps ${healed} HP back.`);
     }
   } else if (intent.kind === 'guard') {
     state.enemy.shield += intent.value;
-    events.push(`Warden raises Briar Guard: +${intent.value} Shield.`);
+    events.push(`Foe raises Briar Guard: +${intent.value} Shield.`);
   } else if (intent.kind === 'charge') {
-    events.push('The Warden charges a Starfall Thorn. Guard up!');
+    events.push('Your foe charges a Starfall Thorn. Guard up!');
   }
   state.weakened = 0;
   if (checkEnd(state)) { state.message = events.join(' '); return events; }
@@ -249,18 +313,18 @@ export function endTurn(state) {
   state.energy = state.maxEnergy;
   state.player.shield = Math.floor(state.player.shield / 2);
   state.enemy.handSize = 4 + (state.turn % 3);
-  state.intent = intentForTurn(state.turn, state.enraged);
+  state.intent = intentForTurn(state.turn, state.enraged, state.enemy.power);
   state.lastElement = null;
   state.combo = 0;
   drawCards(state, 5);
-  state.message = events.join(' ') || 'A new turn. The Warden waits.';
+  state.message = events.join(' ') || 'A new turn. Your foe waits.';
   state.log.push(...events);
   return events;
 }
 
 export function score(state) {
-  const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40;
-  const winBonus = state.screen === 'win' ? 500 + state.player.hp * 15 : 0;
+  const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40 + state.cleared * 400;
+  const winBonus = state.screen === 'win' ? 800 + state.player.hp * 15 : 0;
   const speedBonus = state.screen === 'win' ? Math.max(0, (12 - state.turn) * 25) : 0;
   return base + winBonus + speedBonus;
 }

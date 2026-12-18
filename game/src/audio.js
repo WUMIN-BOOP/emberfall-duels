@@ -38,6 +38,7 @@ export function playSound(name) {
     else if (name === 'turn') { tone(300, 0, 0.14, 'triangle', 0.07); }
     else if (name === 'win') { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.13, 0.4, 'triangle', 0.11)); }
     else if (name === 'loss') { [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.16, 0.42, 'sine', 0.1)); }
+    else if (name === 'draft') { [659, 880, 1174].forEach((f, i) => tone(f, i * 0.09, 0.34, 'triangle', 0.1)); }
     else if (name === 'deny') { tone(140, 0, 0.16, 'square', 0.06); }
   } catch {
     // Sound is decoration; never let it break a duel.

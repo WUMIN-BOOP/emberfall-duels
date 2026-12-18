@@ -1,5 +1,7 @@
-// Card definitions for Emberfall Duels v2. Four elements, told apart by
+// Card definitions for Emberfall Duels v3. Four elements, told apart by
 // colour, shape and painted SVG art: Ember, Tide, Thorn and Star.
+// 24 unique cards: a 24-card starting deck plus a reward pool drafted
+// between the three duels of a run.
 
 export const ELEMENTS = {
   ember: { label: 'Ember', glyph: '▲', className: 'el-ember' },
@@ -47,7 +49,26 @@ export const CARDS = {
     text:'Gain 2 Strength. Your damage cards deal +2.', flavor:'It beats louder every turn.' },
   phoenixGrace: { id:'phoenixGrace', name:'Phoenix Grace', element:'star', cost:2, value:5, kind:'phoenix', rarity:'Epic', art:'phoenix',
     text:'Heal 5 HP, gain 1 Energy, draw 1 card.', flavor:'Ashes are just a beginning.' },
+  // --- v3 reward-pool cards: drafted between duels, never in the start deck
+  wildfire: { id:'wildfire', name:'Wildfire Crown', element:'ember', cost:3, value:12, kind:'inferno', rarity:'Epic', art:'wildfire',
+    text:'Deal 12 damage and apply 4 Burn.', flavor:'Wear the fire. Rule the ash.' },
+  emberRain: { id:'emberRain', name:'Ember Rain', element:'ember', cost:2, value:3, kind:'multi', rarity:'Rare', art:'emberrain',
+    text:'Deal 3 damage 3 times.', flavor:'The sky is falling, politely.' },
+  tidalSurge: { id:'tidalSurge', name:'Tidal Surge', element:'tide', cost:1, value:9, kind:'guardDraw', rarity:'Rare', art:'surge',
+    text:'Gain 9 Shield. Draw 1 card.', flavor:'The tide always answers.' },
+  moonwell: { id:'moonwell', name:'Moonwell', element:'tide', cost:2, value:10, kind:'heal', rarity:'Epic', art:'moonwell',
+    text:'Heal 10 HP and gain 5 Shield.', flavor:'Drink deep. Duel on.' },
+  thornCrown: { id:'thornCrown', name:'Thorn Crown', element:'thorn', cost:1, value:2, kind:'power', rarity:'Epic', art:'crown',
+    text:'Gain 2 Strength. Your damage cards deal +2.', flavor:'It fits. It pricks. It rules.' },
+  eclipse: { id:'eclipse', name:'Eclipse', element:'star', cost:3, value:6, kind:'multi', rarity:'Epic', art:'eclipse',
+    text:'Deal 6 damage 3 times.', flavor:'For one breath, the moon wins.' },
 };
+
+// Cards offered as draft rewards after duels one and two.
+export const REWARD_POOL = [
+  'wildfire','emberRain','tidalSurge','moonwell','thornCrown','eclipse',
+  'inferno','starfall','emberSurge','phoenixGrace','emberHeart','cometBarrage',
+];
 
 // The 24-card duelling deck the player shuffles each run.
 export const DECK_RECIPE = [

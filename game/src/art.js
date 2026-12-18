@@ -103,6 +103,32 @@ const SCENES = {
   moonstep: (g) => `<circle cx="138" cy="36" r="40" fill="url(#glow${g})"/>
     <path d="M152 12 a30 30 0 1 0 14 52 a24 24 0 1 1 -14 -52Z" fill="#f3e8ff"/>
     ${[[52,96],[84,78],[112,58]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="13" ry="6" fill="#c792ff" opacity="${0.45+i*0.25}" transform="rotate(-24 ${x} ${y})"/>`).join('')}`,
+  wildfire: (g) => `<circle cx="100" cy="56" r="54" fill="url(#glow${g})"/>
+    <path d="M34 96 L46 44 L74 72 L100 30 L126 72 L154 44 L166 96 Z" fill="#ffb347"/>
+    <path d="M34 96 L166 96 L158 112 L42 112Z" fill="#e63b2e"/>
+    ${[46,100,154].map(x=>`<circle cx="${x}" cy="${x===100?26:40}" r="8" fill="#fff3d6"/><circle cx="${x}" cy="${x===100?26:40}" r="4.5" fill="#ff5a1f"/>`).join('')}
+    <path d="M62 88 q38 -18 76 0" stroke="#7a1a08" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  emberrain: (g) => `<circle cx="100" cy="44" r="48" fill="url(#glow${g})"/>
+    ${[[36,26],[72,14],[108,30],[144,16],[172,38],[54,52],[128,56]].map(([x,y],i)=>`<path d="M${x} ${y} q7 16 0 30 q-7 -14 0 -30Z" fill="${i%2?'#ffb347':'#ff6a1f'}"/><circle cx="${x}" cy="${y+38}" r="3.4" fill="#ffd27a"/>`).join('')}
+    <path d="M14 112 q86 -20 172 0 l0 8 l-172 0Z" fill="#3a1408"/>`,
+  surge: (g) => `<circle cx="100" cy="52" r="50" fill="url(#glow${g})"/>
+    <path d="M0 118 C20 58 58 30 104 38 C74 48 60 72 68 96 C92 66 132 56 168 72 C140 78 128 96 134 118Z" fill="#1288c9"/>
+    <path d="M14 112 C34 66 66 46 100 48 C76 58 66 78 72 96 C94 72 126 64 156 74" fill="none" stroke="#eaf7ff" stroke-width="6" stroke-linecap="round"/>
+    ${[[150,30],[170,48],[132,18]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#bdeaff"/>`).join('')}`,
+  moonwell: (g) => `<circle cx="100" cy="42" r="46" fill="url(#glow${g})"/>
+    <circle cx="100" cy="36" r="23" fill="#f4fbff"/><circle cx="91" cy="30" r="20" fill="#0b4a73" opacity=".3"/>
+    <path d="M52 78 h96 l-10 34 h-76Z" fill="#123a52"/><path d="M52 78 h96" stroke="#9fdcff" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="100" cy="78" rx="40" ry="7" fill="#9fdcff"/>
+    <path d="M100 52 q5 12 0 20 q-5 -8 0 -20Z" fill="#dff4ff"/>`,
+  crown: (g) => `<circle cx="100" cy="56" r="52" fill="url(#glow${g})"/>
+    <path d="M36 98 C44 58 66 44 100 44 C134 44 156 58 164 98 C132 82 68 82 36 98Z" fill="#1d7a44"/>
+    ${[48,76,100,124,152].map((x,i)=>`<path d="M${x} ${58-Math.abs(i-2)*-8} l7 -30 l8 30Z" fill="#2e9e57"/><circle cx="${x+7}" cy="${24+Math.abs(i-2)*8}" r="5" fill="#d8ffd8"/>`).join('')}
+    <circle cx="100" cy="76" r="10" fill="#c792ff"/><circle cx="66" cy="84" r="6" fill="#7be382"/><circle cx="134" cy="84" r="6" fill="#7be382"/>`,
+  eclipse: (g) => `<circle cx="100" cy="58" r="54" fill="url(#glow${g})"/>
+    ${[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<path d="M100 58 L100 ${a%90===0?2:14}" stroke="#ffd27a" stroke-width="3" stroke-linecap="round" opacity=".8" transform="rotate(${a} 100 58)"/>`).join('')}
+    <circle cx="100" cy="58" r="36" fill="#fff3d6"/>
+    <circle cx="100" cy="58" r="31" fill="#150a33"/>
+    <circle cx="100" cy="58" r="31" fill="none" stroke="#ffd27a" stroke-width="2.5"/>`,
   phoenix: (g) => `<circle cx="100" cy="58" r="52" fill="url(#glow${g})"/>
     <path d="M100 96 C84 74 86 52 100 34 C114 52 116 74 100 96Z" fill="#ff8a3d"/>
     <path d="M96 66 C64 44 40 46 22 66 C44 66 56 78 66 92 C72 78 84 70 96 66Z" fill="#e63b2e"/>
@@ -125,23 +151,31 @@ export function cardArt(card) {
   </svg>`;
 }
 
-// The Thorn Warden: hooded briar lord with antler thorns and ember eyes.
-export function wardenArt(enraged) {
-  const eye = enraged ? '#ff3b1f' : '#ffb347';
+// The briar foes: Sprite (small, bright), Knight (plumed, steel-green)
+// and the Thorn Warden (hooded lord, antler thorns, ember eyes).
+export function wardenArt(enraged, variant = 'warden') {
+  const eye = enraged ? '#ff3b1f' : variant === 'sprite' ? '#a7f3a0' : variant === 'knight' ? '#9fdcff' : '#ffb347';
+  const cloak = variant === 'sprite' ? '#1d6a3e' : variant === 'knight' ? '#1c4636' : '#123524';
+  const inner = variant === 'sprite' ? '#0f3d22' : variant === 'knight' ? '#10291d' : '#0a2417';
+  const scale = variant === 'sprite' ? 'transform="translate(110 118) scale(.8) translate(-110 -118)"' : '';
+  const plume = variant === 'knight'
+    ? '<path d="M110 44 C96 18 74 8 52 14 C74 24 90 38 100 56Z" fill="#39c2ff" opacity=".9"/><path d="M110 44 C124 18 146 8 168 14 C146 24 130 38 120 56Z" fill="#1288c9" opacity=".9"/>' : '';
+  const wings = variant === 'sprite'
+    ? '<path d="M66 108 C30 84 14 52 24 26 C46 52 62 76 74 96Z" fill="#7be382" opacity=".55"/><path d="M154 108 C190 84 206 52 196 26 C174 52 158 76 146 96Z" fill="#7be382" opacity=".55"/>' : '';
   return `<svg class="portrait-svg" viewBox="0 0 220 220" aria-hidden="true">
     <defs><radialGradient id="wglow" cx=".5" cy=".42" r=".55">
       <stop offset="0" stop-color="${enraged ? '#ff5a1f' : '#2e9e57'}" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
     </radialGradient></defs>
-    <circle cx="110" cy="104" r="102" fill="url(#wglow)"/>
-    <path d="M110 196 C70 176 56 138 62 96 C66 62 84 40 110 40 C136 40 154 62 158 96 C164 138 150 176 110 196Z" fill="#123524"/>
-    <path d="M110 196 C84 178 74 146 78 108 C81 76 92 54 110 54 C128 54 139 76 142 108 C146 146 136 178 110 196Z" fill="#0a2417"/>
+    <circle cx="110" cy="104" r="102" fill="url(#wglow)"/><g ${scale}>${wings}${plume}
+    <path d="M110 196 C70 176 56 138 62 96 C66 62 84 40 110 40 C136 40 154 62 158 96 C164 138 150 176 110 196Z" fill="${cloak}"/>
+    <path d="M110 196 C84 178 74 146 78 108 C81 76 92 54 110 54 C128 54 139 76 142 108 C146 146 136 178 110 196Z" fill="${inner}"/>
     <path d="M76 62 C52 44 38 22 40 4 C56 20 72 30 88 34 M144 62 C168 44 182 22 180 4 C164 20 148 30 132 34" fill="none" stroke="#2e5c3a" stroke-width="9" stroke-linecap="round"/>
     <path d="M58 34 l-16 -6 M66 44 l-14 -14 M162 34 l16 -6 M154 44 l14 -14" stroke="#2e5c3a" stroke-width="6" stroke-linecap="round"/>
     <ellipse cx="110" cy="96" rx="30" ry="36" fill="#071a0f"/>
     <circle cx="97" cy="92" r="5.5" fill="${eye}"/><circle cx="123" cy="92" r="5.5" fill="${eye}"/>
     <path d="M94 122 q16 10 32 0" fill="none" stroke="#2e9e57" stroke-width="3.5" stroke-linecap="round"/>
     ${[70,88,132,150].map((x,i)=>`<path d="M${x} ${150+(i%2)*18} q16 -14 28 -4 q-14 14 -28 4Z" fill="#2e9e57" opacity=".85"/>`).join('')}
-    <path d="M110 140 l7 16 l-7 22 l-7 -22Z" fill="${eye}" opacity=".9"/>
+    <path d="M110 140 l7 16 l-7 22 l-7 -22Z" fill="${eye}" opacity=".9"/></g>
   </svg>`;
 }
 
