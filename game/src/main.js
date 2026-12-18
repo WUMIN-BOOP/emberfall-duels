@@ -1,4 +1,4 @@
-// Emberfall Duels v6 entry point: wires engine state to the table,
+// Emberfall Duels v7 entry point: wires engine state to the table,
 // handles mouse, touch and keyboard (1–7 cards, E end turn, D deck,
 // H help, A achievements, M music, R restart), difficulty + Briar
 // Rank select and the daily seeded climb on the title screen, shrine
@@ -240,7 +240,7 @@ function shotScene(name) {
     state.message = 'Whispering Door survived. Choose your next route — Star Shrine or the Second Door?';
   } else if (name === 'battle') {
     state.difficulty = 'nightmare';
-    state.rank = 5; state.fusions = 2; state.weaknessHits = 6;
+    state.rank = 5; state.fusions = 2; state.weaknessHits = 6; state.perfectGuards = 3; state.interrupts = 1;
     state.map.visited = ['a', 'd', 'g', 'j', 'p', 'r'];
     state.map.current = 'k';
     setupBattle(state, nodeById('k'));
@@ -272,7 +272,7 @@ function shotScene(name) {
     state.played = 14; state.damageDealt = 96;
     state.intent = { kind: 'nova', value: 21, label: 'Thorn Nova 21 — shatters half your Shield, +3 Burn' };
     state.fx = [{ side:'enemy', text:'-17', kind:'hit' }];
-    state.message = 'Ember Surge hits for 17 — weakness hit! Combo ×3 live: Worldseed deals 30, or Twin Aegis strikes with your 14 Shield!';
+    state.message = 'PERFECT GUARD last turn (+1 Energy)! Ember Surge weakness hit +9. Combo ×3: Worldseed deals 30 — or guard the Nova!';
   } else if (name === 'fusion') {
     state.screen = 'fusion'; state.cleared = 4;
     state.node = nodeById('o');
@@ -299,7 +299,7 @@ function shotScene(name) {
     setupBattle(state, nodeById('k'));
     state.screen = 'win'; state.cleared = 7;
     state.difficulty = 'nightmare';
-    state.rank = 5; state.fusions = 2; state.weaknessHits = 9;
+    state.rank = 5; state.fusions = 2; state.weaknessHits = 9; state.perfectGuards = 4; state.interrupts = 2;
     state.relics = ['emberCharm', 'thornIdol', 'ashCrown', 'tidePearl', 'cometQuill', 'solarSigil'];
     state.boons = ['chains', 'aegis', 'might', 'fortune', 'radiance'];
     state.gold = 86;

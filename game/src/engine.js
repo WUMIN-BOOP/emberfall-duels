@@ -1,4 +1,4 @@
-// Pure engine for Emberfall Duels v6: climb the Thorn Tower.
+// Pure engine for Emberfall Duels v7: climb the Thorn Tower.
 // Pick a difficulty (Story / Standard / Nightmare), a Briar Rank
 // (ascension.js, ranks I–V) or the daily seeded climb (daily.js),
 // then a route on the branching 7-floor map — battles against ten
@@ -7,7 +7,7 @@
 // cards into a legendary fusion card, fusion.js), treasure vaults, a
 // peddler (cards, relic, mending, card removal) and whispering-door
 // events — draft from 60 cards, collect 20 relics, draft 16 boons,
-// fill the codex, unlock 14 achievements,
+// fill the codex, unlock 16 achievements,
 // and face the two-phase Thorn Warden on the moonlit roof. HP, deck,
 // upgrades, relics and gold carry along the route. Turns, telegraphed
 // intent, status effects and scaling element combos. No DOM here.
@@ -21,6 +21,8 @@ import { rankByNumber } from './ascension.js';
 import { dailySeed, dailyModifier, dailyLabel } from './daily.js';
 import { weaknessFor, weaknessBonus } from './weakness.js';
 import { findFusion } from './fusion.js';
+import { gradeFor } from './grade.js';
+export { gradeFor };
 
 export const DIFFICULTIES = {
   story:     { id:'story',     label:'Story',     blurb:'Foes −20% HP, −2 power · score ×0.8',
@@ -62,6 +64,8 @@ export const ACHIEVEMENTS = [
   { id:'weakPoint',   icon:'☀', name:'Weak Point',     text:'Land 5 weakness hits in one climb.' },
   { id:'dailyEmber',  icon:'☾', name:'Daily Ember',    text:'Win the daily seeded climb.' },
   { id:'briarAscendant', icon:'♛', name:'Briar Ascendant', text:'Win the climb at Briar Rank III or higher.' },
+  { id:'perfectGuard', icon:'⛨', name:'Perfect Guard', text:'Block a whole intent with Shield 3 times in one climb.' },
+  { id:'interrupt',    icon:'✦', name:'Interrupt',     text:'Deal 15+ damage while a foe charges to break its heavy strike.' },
 ];
 
 export function unlock(state, id) {
@@ -219,7 +223,7 @@ export function newGame(seed = Date.now() % 2147483647, difficulty = 'standard',
     screen:'title', seed, rng, rank, daily,
     dailyModifier: daily ? dailyModifier().id : null,
     dailyLabel: daily ? dailyLabel() : '',
-    fusions:0, weaknessHits:0, fusionPick:[],
+    fusions:0, weaknessHits:0, fusionPick:[], perfectGuards:0, interrupts:0, weakHitThisTurn:false, chargeDamage:0, interrupted:false, guardEnergy:0,
     difficulty: DIFFICULTIES[difficulty] ? difficulty : 'standard',
     battle:0, battlesTotal:7, cleared:0,
     boons:[], boonChoices:[], seenFoes:[], firstDamageUsed:false,
@@ -300,6 +304,7 @@ export function setupBattle(state, node) {
   state.weakened = 0; state.lastElement = null; state.combo = 0;
   state.lastPlayed = null; state.prevPlayed = null; state.fx = []; state.enraged = false;
   state.firstEmberUsed = false; state.firstDamageUsed = false; state.retainHand = false; state.elementsThisTurn = [];
+  state.weakHitThisTurn = false; state.chargeDamage = 0; state.interrupted = false; state.guardEnergy = 0;
   const weak = weaknessFor(node.foe);
   state.enemy.weakness = weak ? weak.element : null;
   state.message = node.type === 'boss'
@@ -642,10 +647,13 @@ function checkEnd(state) {
     state.message = `The briar closes over ${state.node ? state.node.name : 'the tower'}. The ember stays — this time.`;
     return true;
   }
-  if (!state.enraged && state.enemy.variant === 'warden' && state.enemy.hp <= state.enemy.maxHp / 2) {
+  if (!state.enraged && state.enemy.hp <= state.enemy.maxHp / 2) {
     state.enraged = true;
+    state.enemy.power += 1;
     state.intent = intentForTurn(state.turn, true, state.enemy.power, state.enemy.cycle);
-    state.log.push('The Warden enrages — phase two: Thorn Novas, flurries and summoned imps!');
+    state.log.push(state.enemy.variant === 'warden'
+      ? 'The Warden enrages — phase two: Thorn Novas, flurries and summoned imps!'
+      : `${state.enemy.name} enters phase two — enraged, +1 power, heavier intents!`);
   }
   return false;
 }
@@ -795,12 +803,21 @@ export function playCard(state, index) {
   if (damaging) state.firstDamageUsed = true;
   const weakBonus = damaging ? weaknessBonus(state, card) : 0;
   if (weakBonus) {
+    state.weakHitThisTurn = true;
     state.weaknessHits += 1;
     if (state.weaknessHits >= 5) unlock(state, 'weakPoint');
   }
   const str = damaging ? state.player.strength + quillBonus + weakBonus : 0;
 
+  const hpBefore = state.enemy.hp + state.enemy.shield;
   let event = applyEffect(state, card, { comboBonus, str, charmBonus });
+  if (damaging && state.intent && state.intent.kind === 'charge' && !state.interrupted) {
+    state.chargeDamage += Math.max(0, hpBefore - (state.enemy.hp + state.enemy.shield));
+    if (state.chargeDamage >= 15) {
+      state.interrupted = true; state.interrupts += 1; unlock(state, 'interrupt');
+      event += ' INTERRUPT! Its charged strike is broken (halved).';
+    }
+  }
   if (weakBonus) event += ` Weakness hit +${weakBonus}!`;
   if (comboBonus) event += ` Element combo +${comboBonus}!`;
   if (!state.elementsThisTurn.includes(card.element)) state.elementsThisTurn.push(card.element);
@@ -844,8 +861,18 @@ export function endTurn(state) {
       state.player.shield -= shattered;
       if (shattered) events.push(`Thorn Nova shatters ${shattered} of your Shield!`);
     }
-    const amount = Math.max(0, intent.value - state.weakened - wardCut);
+    let amount = Math.max(0, intent.value - state.weakened - wardCut);
+    if (state.interrupted) { amount = Math.floor(amount / 2); state.interrupted = false; events.push('The broken charge lands at half strength.'); }
+    const shieldBefore = state.player.shield;
     const hit = dealDamage(state, state.player, amount);
+    if (amount > 0 && hit.through === 0 && shieldBefore >= amount) {
+      state.perfectGuards += 1; state.guardEnergy = 1;
+      if (state.perfectGuards >= 3) unlock(state, 'perfectGuard');
+      events.push('PERFECT GUARD! Fully blocked — +1 Energy next turn.');
+    } else if (hit.through >= 12) {
+      state.enemy.power += 1;
+      events.push('EXPOSED! A heavy unblocked hit — your foe grows stronger (+1 power). Guard the intent!');
+    }
     events.push(`${state.enemy.name}: ${intent.label} — you take ${hit.through}${hit.blocked ? ` (${hit.blocked} blocked)` : ''}.`);
     if (intent.kind === 'hex') { state.player.burn += 2; events.push('You gain 2 Burn.'); }
     if (intent.kind === 'nova') { state.player.burn += 3; events.push('You gain 3 Burn.'); }
@@ -863,6 +890,14 @@ export function endTurn(state) {
       total += hit.through; blocked += hit.blocked;
     }
     events.push(`${state.enemy.name}: ${intent.label} — you take ${total}${blocked ? ` (${blocked} blocked)` : ''}.`);
+    if (total === 0 && blocked > 0) {
+      state.perfectGuards += 1; state.guardEnergy = 1;
+      if (state.perfectGuards >= 3) unlock(state, 'perfectGuard');
+      events.push('PERFECT GUARD! Fully blocked — +1 Energy next turn.');
+    } else if (total >= 12) {
+      state.enemy.power += 1;
+      events.push('EXPOSED! A heavy unblocked flurry — your foe grows stronger (+1 power).');
+    }
   } else if (intent.kind === 'guard') {
     state.enemy.shield += intent.value;
     events.push(`Foe raises a guard: +${intent.value} Shield.`);
@@ -885,15 +920,16 @@ export function endTurn(state) {
   }
   state.turn += 1;
   state.maxEnergy = state.turn >= 3 ? 4 : 3;
-  state.energy = Math.max(1, state.maxEnergy - state.player.curse
+  state.energy = Math.max(1, state.maxEnergy - state.player.curse + (state.guardEnergy || 0)
     + (hasRelic(state, 'tideHourglass') && state.turn % 3 === 0 ? 1 : 0));
+  state.guardEnergy = 0; state.weakHitThisTurn = false; state.chargeDamage = 0;
   if (hasRelic(state, 'moonDial')) {
     state.player.shield += 4;
     events.push('The Moon Dial turns: +4 Shield.');
   }
   if (state.player.curse) events.push(`The curse bites: Energy ${state.energy}/${state.maxEnergy} this turn.`);
   state.player.curse = 0;
-  if (!hasRelic(state, 'glacierHeart')) state.player.shield = Math.floor(state.player.shield / 2);
+  if (!hasRelic(state, 'glacierHeart')) state.player.shield = 0; // Shield expires: guard on the intent turn, not early
   state.enemy.handSize = 4 + (state.turn % 3);
   state.intent = intentForTurn(state.turn, state.enraged, state.enemy.power, state.enemy.cycle);
   state.lastElement = null;
@@ -910,7 +946,8 @@ export function endTurn(state) {
 export function score(state) {
   const base = state.damageDealt * 10 + state.played * 5 + state.maxCombo * 40 + state.cleared * 400
     + state.relics.length * 150 + (state.boons ? state.boons.length * 80 : 0)
-    + state.gold * 2 + state.achievements.length * 120;
+    + state.gold * 2 + state.achievements.length * 120
+    + (state.perfectGuards || 0) * 90 + (state.interrupts || 0) * 120 + (state.weaknessHits || 0) * 25;
   const winBonus = state.screen === 'win' ? 800 + state.player.hp * 15 : 0;
   const speedBonus = state.screen === 'win' ? Math.max(0, (12 - state.turn) * 25) : 0;
   const diff = DIFFICULTIES[state.difficulty] || DIFFICULTIES.standard;

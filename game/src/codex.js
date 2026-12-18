@@ -1,14 +1,14 @@
-// Codex for Emberfall Duels v6: the run collection screen (key C).
+// Codex for Emberfall Duels v7: the run collection screen (key C).
 // Tracks discovered cards, wardens faced, relics held, boons drafted
 // and achievements unlocked — 60 cards, 10 wardens, 20 relics,
-// 16 boons, 14 achievements, all counted live from engine state.
+// 16 boons, 16 achievements, all counted live from engine state.
 // Wardens list their elemental weakness (see weakness.js).
 
 import { CARDS } from './cards.js';
 import { RELICS } from './relics.js';
 import { BOONS } from './boons.js';
 
-export const CODEX_TOTALS = { cards: 60, wardens: 10, relics: 20, boons: 16, achievements: 14 };
+export const CODEX_TOTALS = { cards: 60, wardens: 10, relics: 20, boons: 16, achievements: 16 };
 
 export function codexProgress(state) {
   const discovered = new Set([...(state.runDeck || []), ...(state.drafted || [])]);

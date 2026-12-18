@@ -1,4 +1,4 @@
-// Warden weaknesses for Emberfall Duels v6: every one of the ten
+// Warden weaknesses for Emberfall Duels v7: every one of the ten
 // foes is weak to one element. Damaging cards of that element deal
 // bonus damage — shown on the battle table and in the codex, so
 // drafting toward a weakness is a real route-planning decision.
@@ -17,7 +17,8 @@ export const WEAKNESSES = {
   warden:    { element:'ember', text:'The lord of the briar fears fire.' },
 };
 
-export const WEAKNESS_BONUS = 4;
+export const WEAKNESS_BONUS = 6;
+export const WEAKNESS_REPEAT = 2;
 
 export function weaknessFor(foeId) {
   return WEAKNESSES[foeId] || null;
@@ -28,7 +29,8 @@ export function weaknessBonus(state, card) {
   if (!state.enemy || !card) return 0;
   const weak = WEAKNESSES[state.enemy.foeId];
   if (!weak || weak.element !== card.element) return 0;
-  return WEAKNESS_BONUS
+  const first = !state.weakHitThisTurn;
+  return (first ? WEAKNESS_BONUS : WEAKNESS_REPEAT)
     + (state.relics && state.relics.includes('solarSigil') ? 3 : 0)
     + (state.boons && state.boons.includes('radiance') ? 2 : 0);
 }

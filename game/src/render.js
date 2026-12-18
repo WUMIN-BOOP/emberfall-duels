@@ -1,10 +1,10 @@
-// Rendering for Emberfall Duels v6: painted title with difficulty
+// Rendering for Emberfall Duels v7: painted title with difficulty
 // select and feature badges, tower map, relic bar, shrines, vaults,
 // peddler, whispering-door events, forge / card-removal pickers,
 // deck / help / achievements overlays, battle table and end screens.
 
 import { CARDS, ELEMENTS } from './cards.js';
-import { score, DIFFICULTIES, ACHIEVEMENTS, effValue } from './engine.js';
+import { score, DIFFICULTIES, ACHIEVEMENTS, effValue, gradeFor } from './engine.js';
 import { MAP_NODES, MAP_EDGES, NODE_TYPES, nodeById } from './map.js';
 import { RELICS } from './relics.js';
 import { BOONS } from './boons.js';
@@ -194,8 +194,8 @@ export function renderTitle(state) {
       your deck, collect 20 relics, draft 16 boons, exploit warden weaknesses — and take the ember from the Thorn Warden.</p>
     <div class="feature-badges" aria-label="Game features">
       <span>60 CARDS</span><span>10 WARDENS</span><span>20 RELICS</span><span>16 BOONS</span>
-      <span>7 FLOORS · 21 NODES</span><span>14 ACHIEVEMENTS</span><span>6 FUSIONS</span>
-      <span>WEAKNESSES</span><span>BRIAR RANKS I–V</span><span>DAILY SEED</span>
+      <span>7 FLOORS · 21 NODES</span><span>16 ACHIEVEMENTS</span><span>6 FUSIONS</span>
+      <span>WEAKNESSES</span><span>PHASE TWO ×10</span><span>S/A/B GRADES</span><span>BRIAR RANKS I–V</span><span>DAILY SEED</span>
     </div>
     <div class="showcase" aria-hidden="true">
       ${showcase.map((id, i) => `<div class="showcase-card" style="--i:${i}">${cardFace(id, i, true, { static:true })}</div>`).join('')}
@@ -219,8 +219,8 @@ export function renderTitle(state) {
     <div class="howto">
       <div><strong>Choose your route</strong><span>Branching tower map: battle, elite, shrine, vault or shop — risk for reward.</span></div>
       <div><strong>Draft, forge, fuse, thin</strong><span>1-of-3 drafts, boon drafts, shrine forge upgrades, 6 fusion legends, peddler removal, 20 relics.</span></div>
-      <div><strong>Chain &amp; exploit</strong><span>Same element in a row: combo +2, +4, +6… Every warden is weak to one element: +${WEAKNESS_BONUS} damage.</span></div>
-      <div><strong>Survive phase two</strong><span>Below half HP the Warden enrages: Thorn Novas shatter your Shield. Read the intent.</span></div>
+      <div><strong>Chain &amp; exploit</strong><span>Same element in a row: combo +2, +4, +6… First weakness hit each turn: +${WEAKNESS_BONUS} damage. Perfect Guard and Charge Interrupt reward reading intent.</span></div>
+      <div><strong>Survive phase two</strong><span>Every foe enrages below half HP. Shield expires each turn — guard the intent, interrupt charges, earn an S grade.</span></div>
     </div>
     <p class="controls">Mouse / touch to play · Keys 1–7 play a card · E ends turn · D deck · C codex · H help · A achievements · M music · R restarts</p>
   </section>`;
@@ -234,6 +234,16 @@ export function renderBattle(state) {
     && (state.intent.kind === 'flurry' ? state.intent.value * 3 : state.intent.value) >= 15;
   const enemyStruck = state.fx.some(f => f.side === 'enemy' && f.kind === 'hit');
   const playerStruck = state.fx.some(f => f.side === 'player' && f.kind === 'hit');
+  const incoming = ['attack','hex','drain','curse','nova'].includes(state.intent.kind)
+    ? Math.max(0, state.intent.value - state.weakened)
+    : state.intent.kind === 'flurry' ? state.intent.value * 3 : 0;
+  const hint = state.intent.kind === 'charge'
+    ? '⚡ It is CHARGING — deal 15+ damage now to INTERRUPT and halve the heavy strike!'
+    : incoming > state.player.shield
+      ? `⛨ Intent hits for ${incoming}, your Shield is ${state.player.shield} — guard or weaken, or take ${incoming - state.player.shield}${incoming - state.player.shield >= 12 ? ' and be EXPOSED (+1 foe power)' : ''}. Fully block for PERFECT GUARD +1 Energy.`
+      : state.enemy.weakness
+        ? `☀ Weak to ${ELEMENTS[state.enemy.weakness].label}: first ${ELEMENTS[state.enemy.weakness].label} hit this turn +${WEAKNESS_BONUS}. Chain same element for combo. Shield expires at turn end.`
+        : 'Chain same element for combo. Shield expires at turn end.';
   return `
   <section class="screen battle-screen">
     <header class="topbar">
@@ -287,6 +297,7 @@ export function renderBattle(state) {
       </div>
     </div>
 
+    <p class="hint-bar">${esc(hint)}</p>
     <div class="hand" aria-label="Your hand">
       ${state.hand.map((id, i) => cardFace(id, i, CARDS[id].cost <= state.energy, { state, up:(state.upgraded||{})[id] || 0 })).join('')
         || '<p class="empty-hand">No cards in hand — end the turn to draw.</p>'}
@@ -301,7 +312,8 @@ export function renderEnd(state) {
     ${arenaArt()}${embers(won ? 36 : 10)}
     <div class="end-fighter" aria-hidden="true">${won ? duelistArt() : wardenArt(true, state.enemy ? state.enemy.variant : 'warden')}</div>
     <p class="kicker">${won ? 'TOWER CLIMBED · THE EMBER IS YOURS' : 'THE BRIAR CLOSES'}</p>
-    <h1 class="end-title">${won ? '★ Victory!' : 'Defeat'}</h1>
+    <h1 class="end-title">${won ? '★ Victory!' : 'Defeat'} <span class="grade-badge grade-${gradeFor(state, score(state)).letter}">${gradeFor(state, score(state)).letter}</span></h1>
+    <p class="grade-label">Run grade: ${esc(gradeFor(state, score(state)).label)} · ${state.perfectGuards || 0} perfect guards · ${state.interrupts || 0} interrupts</p>
     <p class="subtitle">${esc(state.message)}</p>
     <div class="end-stats">
       <div><strong>${score(state)}</strong><span>Final score</span></div>
