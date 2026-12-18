@@ -52,9 +52,9 @@ h1 span { background:linear-gradient(180deg,#ffe9a8,#ff8a3d 60%,#e63b2e); -webki
 .howto strong { display:block; color:var(--gold2); font-size:16px; margin-bottom:5px; }
 .howto span { font-size:14px; line-height:1.4; color:var(--muted); }
 .controls { font-size:13.5px; color:#9fc4ab; text-shadow:0 1px 6px #000; }
-.end-stats { display:grid; grid-template-columns:repeat(4,158px); gap:12px; margin:8px 0; }
-.end-stats div { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
-.end-stats strong { display:block; font-size:34px; color:var(--gold2); }
+.end-stats { display:grid; grid-template-columns:repeat(5,140px); gap:10px; margin:8px 0; }
+.end-stats div { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:11px; }
+.end-stats strong { display:block; font-size:27px; color:var(--gold2); }
 .end-stats span { font-size:13.5px; color:var(--muted); letter-spacing:.06em; }
 
 /* ---------- battle chrome ---------- */
@@ -236,20 +236,20 @@ h1 span { background:linear-gradient(180deg,#ffe9a8,#ff8a3d 60%,#e63b2e); -webki
 .map-edges { position:absolute; inset:0; width:100%; height:100%; }
 .map-edge { stroke:rgba(245,200,107,.35); stroke-width:3; stroke-dasharray:7 7; }
 .map-edge.lit { stroke:#ffb347; stroke-width:4.5; stroke-dasharray:none; filter:drop-shadow(0 0 6px rgba(255,179,71,.8)); }
-.map-node { position:absolute; transform:translate(-50%,-50%); width:158px; padding:10px 8px 9px; border-radius:16px;
+.map-node { position:absolute; transform:translate(-50%,-50%); width:140px; padding:6px 6px 6px; border-radius:16px;
   font-family:inherit; cursor:pointer; text-align:center; color:var(--ink);
   background:linear-gradient(180deg,rgba(10,42,30,.92),rgba(4,18,11,.94)); border:2px solid rgba(245,200,107,.5);
   box-shadow:0 12px 26px rgba(0,0,0,.6); transition:transform .16s ease, box-shadow .16s ease; z-index:2; }
-.map-node .node-icon { display:flex; align-items:center; justify-content:center; width:46px; height:46px; margin:0 auto 5px;
-  border-radius:50%; font-size:24px; color:#fff; border:2px solid var(--gold2);
+.map-node .node-icon { display:flex; align-items:center; justify-content:center; width:34px; height:34px; margin:0 auto 3px;
+  border-radius:50%; font-size:18px; color:#fff; border:2px solid var(--gold2);
   background:radial-gradient(circle at 35% 30%,#2e9e57,#0d5c38 65%,#06231a); box-shadow:0 0 16px rgba(46,158,87,.55); }
 .map-node.type-elite .node-icon { background:radial-gradient(circle at 35% 30%,#ff8a5a,#b62814 65%,#5c0f04); }
-.map-node.type-boss .node-icon { background:radial-gradient(circle at 35% 30%,#e6ccff,#7a3fd1 65%,#341263); width:58px; height:58px; font-size:30px; }
+.map-node.type-boss .node-icon { background:radial-gradient(circle at 35% 30%,#e6ccff,#7a3fd1 65%,#341263); width:44px; height:44px; font-size:24px; }
 .map-node.type-treasure .node-icon { background:radial-gradient(circle at 35% 30%,#ffe9a8,#d99a26 65%,#7a5408); }
 .map-node.type-rest .node-icon { background:radial-gradient(circle at 35% 30%,#bdeaff,#1288c9 65%,#0b4a73); }
 .map-node.type-shop .node-icon { background:radial-gradient(circle at 35% 30%,#ffd27a,#b97a1e 65%,#5c3d08); }
-.map-node .node-name { display:block; font-size:16.5px; font-weight:bold; color:#fff8e6; line-height:1.12; }
-.map-node .node-type { display:block; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-top:3px; }
+.map-node .node-name { display:block; font-size:14px; font-weight:bold; color:#fff8e6; line-height:1.12; }
+.map-node .node-type { display:block; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-top:3px; }
 .map-node.open { border-color:#ffd27a; animation:nodeGlow 1.4s ease-in-out infinite; }
 .map-node.open:hover { transform:translate(-50%,-56%) scale(1.07); z-index:5; }
 @keyframes nodeGlow { 50%{box-shadow:0 12px 26px rgba(0,0,0,.6),0 0 30px rgba(255,179,71,.85)} }
@@ -347,3 +347,6 @@ body.shot .ember-dot { animation:none; opacity:.55; }
 .topbar .map-mini { white-space:nowrap; }
 body.shot .card, body.shot .played-slot, body.shot .portrait, body.shot .title-fighter,
 body.shot .end-fighter, body.shot .combo-pill, body.shot .intent.danger, body.shot .map-node.open { animation:none !important; }
+
+.boon-chip { border-color: rgba(199,146,255,.65); color: #e6ccff; }
+.boon-choice { border-color: rgba(199,146,255,.55); }
