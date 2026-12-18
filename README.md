@@ -4,6 +4,16 @@
 [![rank](https://make.fun/badge/best-card-game-20261218-0000/WUMIN-BOOP/emberfall-duels/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 [![reward](https://make.fun/badge/best-card-game-20261218-0000/WUMIN-BOOP/emberfall-duels/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 
+**One run, one ember:** a complete roguelite card game in static
+files — read each warden's telegraphed intent, chain elements, exploit
+its weakness, and guard the turn that matters.
+
+**Core loop:** choose your route up the tower → duel against shown
+intent (Perfect Guard / Charge Interrupt) → draft, forge, fuse and thin
+your deck, collect relics and boons → survive every warden's phase two
+and the Thorn Warden boss. 72 cards · 12 wardens · 24 relics ·
+20 boons · 6 fusions · 7 floors, 22 nodes.
+
 An original, complete roguelite card game that runs offline in a
 desktop browser from static files: **climb the Thorn Tower** — pick a
 difficulty, a Briar Rank (I–V) or the daily seeded climb, choose a
@@ -52,8 +62,8 @@ the ember from the Thorn Warden.
   while a foe charges **Interrupts** its heavy strike (halved).
   Every run ends with an **S / A / B / C grade** (`game/src/grade.js`)
   from score, HP left and skill play. Headless balance sim (400 full
-  climbs per strategy): intent-reading greedy play wins ~61%, random
-  play ~33%, idle 0%.
+  Standard climbs per strategy): intent-reading greedy play wins ~73%,
+  random play ~3%, idle 0% — reading intent is the game.
 - **72 unique cards** (`game/src/cards.js`) — a 24-card starting deck,
   a 54-card draft pool and 6 legendary **fusion cards**: damage,
   multi-hit, guard, draw, heal, Burn, Poison, weaken, freeze, energy,
