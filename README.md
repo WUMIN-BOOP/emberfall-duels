@@ -7,8 +7,9 @@
 An original, complete roguelite card game that runs offline in a
 desktop browser from static files: **climb the Thorn Tower** — pick a
 difficulty and a route on a branching map, fight telegraphed duels
-against seven different foes, draft / forge / thin your deck, collect
-relics, gamble at whispering doors, unlock achievements, and take the
+against eight different wardens, draft / forge / thin your deck, collect
+16 relics, draft 12 boons, gamble at whispering doors, fill the codex,
+unlock 10 achievements, and take the
 ember from the Thorn Warden.
 
 ## The climb (systems)
@@ -16,15 +17,16 @@ ember from the Thorn Warden.
 - **Three difficulties** — Story / Standard / Nightmare on the title
   screen scale foe HP and power, and multiply the final score
   (×0.8 / ×1 / ×1.5).
-- **Branching tower map** (`game/src/map.js`) — 5 floors, 13 nodes:
+- **Branching tower map** (`game/src/map.js`) — 7 floors, 19 nodes:
   battles ⚔, elites ♞, rest shrines ☾, treasure vaults ✦, a
   peddler's shop ◎, a whispering-door event ?, and the boss ♜ on the
   moonlit roof. Route choice is risk management: elites and vaults
   pay, shrines keep you alive.
-- **Seven foes, seven fights** (`game/src/engine.js`) — the Briar
+- **Eight wardens, eight fights** (`game/src/engine.js`) — the Briar
   Sprite, Ash Acolyte (summons imps that shield and empower it),
   Briar Revenant, Thorn Knight, Hex Weaver (curses away your Energy),
-  Mirror Duelist (three-hit flurries) and the Thorn Warden, whose
+  Mirror Duelist (three-hit flurries), the Star Oracle (star curses,
+  comet flurries, Falling Star) and the Thorn Warden, whose
   phase two adds Thorn Novas that shatter half your Shield.
 - **Duels** — 5-card hands, 3–4 Energy, readable enemy intent every
   turn, Burn / Poison / Weaken / Curse / Strength, damage floaters and
@@ -45,11 +47,15 @@ ember from the Thorn Warden.
   peddler sells cards, a relic, mending and **card removal**;
   whispering-door **events** trade blood, gold or HP for relics,
   drafts and strength.
-- **Relics & achievements** (`game/src/relics.js`) — 10 original
-  passive treasures (Ember Charm, Thorn Idol, Ash Crown, Phoenix
-  Feather…) with real engine effects in the battle-table icon bar,
-  plus 8 run achievements (first blood, ×4 combo, elite slayer,
-  flawless duel…) worth +120 score each.
+- **Relics, boons, codex & achievements** (`game/src/relics.js`,
+  `game/src/boons.js`, `game/src/codex.js`) — 16 original passive
+  treasures (Ember Charm, Thorn Idol, Ash Crown, Phoenix Feather,
+  Glacier Heart, Venom Vial, Comet Quill…) with real engine effects
+  in the battle-table icon bar; a **boon draft** (1 of 3 from 12
+  moonlit blessings) after every card draft; a **codex** collection
+  screen (C) tracking 48 cards / 8 wardens / 16 relics / 12 boons;
+  plus 10 run achievements (first blood, ×4 combo, elite slayer,
+  flawless duel, moon-blessed…) worth +120 score each.
 
 ## How to play
 
@@ -59,7 +65,7 @@ ember from the Thorn Warden.
   map node. In duels, click/tap a card or press 1–7; E ends the turn;
   R restarts. Map, shrine, vault, shop and event choices also take
   number keys.
-- **D** opens the deck viewer, **H** the help panel, **A** the
+- **D** opens the deck viewer, **C** the codex, **H** the help panel, **A** the
   achievements panel, **M** toggles the synthesized background music
   (off by default), Esc closes panels. The same buttons sit in the
   relic bar.
@@ -72,15 +78,17 @@ ember from the Thorn Warden.
 
 - `game/index.html` — the page; loads only files under `game/`.
 - `game/styles.css` — tower map, arena, cards, relic bar, screens.
-- `game/src/map.js` — Thorn Tower graph: 13 nodes, routes, floors.
-- `game/src/relics.js` — 10 relics and their passive effects.
+- `game/src/map.js` — Thorn Tower graph: 7 floors, 19 nodes, routes.
+- `game/src/relics.js` — 16 relics and their passive effects.
+- `game/src/boons.js` — 12 draftable boon blessings.
+- `game/src/codex.js` — collection progress: cards, wardens, relics, boons.
 - `game/src/rewards.js` — drafts, shrines, peddler stock, events, gold.
 - `game/src/cards.js` — 48 cards, four elements, deck recipe.
 - `game/src/engine.js` — pure rules: difficulty, route, turns, foe
   intent cycles, card mechanics, forge, events, achievements.
 - `game/src/art.js` — painted inline-SVG card art and foe portraits.
 - `game/src/render.js` — title, map, battle, shrine, vault, shop,
-  event, forge, removal, draft, victory/defeat screens and overlays.
+  event, forge, removal, draft, boon, victory/defeat screens and overlays.
 - `game/src/audio.js` — WebAudio card snaps, flourishes and an
   optional synthesized music loop, no files.
 - `game/src/main.js` — input wiring and screenshot scenes.
